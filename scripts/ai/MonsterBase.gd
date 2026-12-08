@@ -71,8 +71,8 @@ func _detail_pass() -> void:
 	var mb = MeshBuilder.new()
 	var F = MeshBuilder.ALL_FACES
 	for sx in [-1.0, 1.0]:
-		mb.add_box(Vector3(sx * w * 0.58, y0 + h * 0.80, 0.0), Vector3(w * 0.30, h * 0.09, w * 0.52), "monster_plate", 1.0, F, false)
-	mb.add_box(Vector3(0.0, y0 + h * 0.66, -w * 0.32), Vector3(w * 0.60, h * 0.24, w * 0.10), "monster_plate", 1.0, F, false)
+		mb.add_box(Vector3(sx * w * 0.78, y0 + h * 0.73, 0.0), Vector3(w * 0.42, h * 0.11, w * 0.62), "monster_plate", 1.0, F, false)
+	mb.add_box(Vector3(0.0, y0 + h * 0.64, -w * 0.40), Vector3(w * 0.66, h * 0.30, w * 0.18), "monster_plate", 1.0, F, false)
 	for i in range(3):
 		var yy: float = y0 + h * (0.50 + 0.055 * float(i))
 		for sx in [-1.0, 1.0]:
