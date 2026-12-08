@@ -402,6 +402,20 @@ func _test_equipment() -> void:
 	check(mon.stun_time > 3.5, "the stun device drops a monster 4 m away for 4 s (%.2f s)" % mon.stun_time)
 	check(GameState.equipment_count("stun") == 1, "the stun device spends a charge")
 	GameState.use_equipment("stun")
+	GameState.add_equipment("lockpick", 1)
+	var door = load("res://scripts/world/Door.gd").new()
+	holder.add_child(door)
+	door.locked = true
+	player._focus = door
+	player.lockpick_override = true
+	player._handle_lockpick(1.0)
+	check(door.locked, "a locked door stays locked partway through the pick")
+	player._handle_lockpick(1.0)
+	player._handle_lockpick(1.0)
+	check(not door.locked, "holding the lockpicker opens a locked door after 2.5 s")
+	player.lockpick_override = false
+	player._focus = null
+	GameState.use_equipment("lockpick")
 	GameState.use_equipment("armor")
 	check(GameState.equipment_count("armor") == 0, "protective gear can be removed again")
 	holder.queue_free()

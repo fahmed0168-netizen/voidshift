@@ -12,6 +12,7 @@ signal held_changed(item)
 signal noise_made(position, loudness)
 
 const CAPSULE_RADIUS := Consts.PLAYER_RADIUS
+const LOCKPICK_SECONDS := 2.5
 const STAND_HEIGHT := 1.75
 const CROUCH_HEIGHT := 1.05
 
@@ -32,6 +33,9 @@ var dead = false
 var held_item = null
 var world = null
 var attack_cooldown = 0.0
+var lockpick_progress := 0.0
+var lockpick_target = null
+var lockpick_override := false
 var surface_type = "concrete"
 var spawn_transform = Transform()
 
@@ -137,6 +141,7 @@ func _physics_process(delta):
 	if dead:
 		return
 	attack_cooldown = max(0.0, attack_cooldown - delta)
+	_handle_lockpick(delta)
 	_handle_move(delta)
 	_handle_flashlight(delta)
 	_handle_probe(delta)
@@ -274,6 +279,9 @@ func _handle_probe(delta):
 			emit_signal("prompt_changed", "")
 
 func do_interact() -> void:
+	# A locked door with a lockpicker in the pack is a hold, not a tap.
+	if _focus != null and is_instance_valid(_focus) and _focus.has_method("unlock") and bool(_focus.locked) and GameState.equipment_count("lockpick") > 0:
+		return
 	if _focus != null and is_instance_valid(_focus) and _focus.has_method("interact"):
 		_focus.interact(self)
 		# Refresh the prompt immediately so the HUD does not lag a frame.
@@ -309,6 +317,27 @@ func drop_held() -> void:
 	item.drop(dir * Consts.DROP_IMPULSE * clamp(item.mass_kg * 0.4, 0.6, 4.0))
 	AudioDirector.play_at("drop", global_transform.origin, -6.0, rand_range(0.9, 1.1))
 	emit_signal("held_changed", null)
+
+# Hold E on a locked door with a lockpicker: 2.5 s of progress, then it opens.
+func _handle_lockpick(delta: float) -> void:
+	var d = _focus
+	var can_pick = d != null and is_instance_valid(d) and d.has_method("unlock") and bool(d.locked) and GameState.equipment_count("lockpick") > 0
+	var holding = lockpick_override or Input.is_action_pressed("interact")
+	if not can_pick or not holding or dead:
+		lockpick_progress = 0.0
+		lockpick_target = null
+		return
+	if lockpick_target != d:
+		lockpick_target = d
+		lockpick_progress = 0.0
+	lockpick_progress += delta
+	emit_signal("prompt_changed", "Picking lock  %d%%" % int(min(100.0, lockpick_progress / LOCKPICK_SECONDS * 100.0)))
+	if lockpick_progress >= LOCKPICK_SECONDS:
+		d.unlock()
+		lockpick_progress = 0.0
+		lockpick_target = null
+		AudioDirector.play_at("clank_2", global_transform.origin, -5.0)
+		emit_signal("prompt_changed", String(d.get_prompt()))
 
 # Left click. A shovel is a short, loud swing that stuns whatever is in front of
 # you; a stun device drops every monster around you but has limited charges.

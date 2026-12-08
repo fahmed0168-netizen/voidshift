@@ -44,6 +44,13 @@ const ITEMS := [
 		"desc": "Left click: stuns every monster within 6 m for 4 s. Two charges, refilled at the ship.",
 	},
 	{
+		"id": "lockpick",
+		"name": "Lockpicker",
+		"price": 55,
+		"desc": "Hold E on a locked door for 2.5 s to pick it open.",
+		"once": true,
+	},
+	{
 		"id": "medkit",
 		"name": "Med Kit",
 		"price": 30,
