@@ -31,7 +31,7 @@ func _run():
 	world.player.teleport(start + fwd0.normalized() * 5.0, fwd0)
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
-	for nm in ["Stalker", "Brute"]:
+	for nm in ["Watcher", "Crawler", "Lurker", "Mimic"]:
 		var m = KinematicBody.new()
 		m.set_script(load("res://scripts/ai/%s.gd" % nm))
 		add_child(m)
@@ -41,6 +41,8 @@ func _run():
 		m.setup(world, null, Vector3.ZERO)
 		m.active = false
 		m.look_at(origin, Vector3.UP)
+		if nm == "Mimic":
+			m.reveal()
 		# A walking velocity drives the cycle without letting the AI close in.
 		m.velocity = Vector3(0, 0, -2.6)
 		for i in range(9):

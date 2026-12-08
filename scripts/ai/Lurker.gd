@@ -9,6 +9,10 @@ var home = Vector3.ZERO
 var home_set = false
 
 func _ready():
+	anim_rate = 2.6
+	anim_amp = 0.20
+	anim_lean = 0.06
+	anim_idle = 0.020
 	name = "Lurker"
 	move_speed = 1.2
 	chase_speed = 4.8
@@ -81,7 +85,9 @@ func _build_body() -> void:
 	_seg(skin, Vector3(0.14, 0.56, 0.14), Vector3(0.42, 1.08, -0.10), Vector3(0, 0, -4))
 	_seg(skin, Vector3(0.16, 0.88, 0.16), Vector3(0.50, 0.40, -0.16), Vector3(-12, 0, -13))
 	_seg(skin, Vector3(0.18, 0.20, 0.20), Vector3(0.56, 0.04, -0.20), Vector3(0, 0, -13))
-	_seg(skin, Vector3(0.20, 0.36, 0.22), Vector3(-0.18, 0.42, 0.02), Vector3(10, 0, 0))
-	_seg(skin, Vector3(0.18, 0.30, 0.20), Vector3(-0.20, 0.12, -0.02), Vector3(-6, 0, 0))
-	_seg(skin, Vector3(0.20, 0.36, 0.22), Vector3(0.18, 0.42, 0.02), Vector3(10, 0, 0))
-	_seg(skin, Vector3(0.18, 0.30, 0.20), Vector3(0.20, 0.12, -0.02), Vector3(-6, 0, 0))
+	_add_leg(skin, Vector3(-0.18, 0.60, 0.02), [
+		[Vector3(-0.18, 0.42, 0.02), Vector3(0.20, 0.36, 0.22), Vector3(10, 0, 0)],
+		[Vector3(-0.20, 0.12, -0.02), Vector3(0.18, 0.30, 0.20), Vector3(-6, 0, 0)]])
+	_add_leg(skin, Vector3(0.18, 0.60, 0.02), [
+		[Vector3(0.18, 0.42, 0.02), Vector3(0.20, 0.36, 0.22), Vector3(10, 0, 0)],
+		[Vector3(0.20, 0.12, -0.02), Vector3(0.18, 0.30, 0.20), Vector3(-6, 0, 0)]])

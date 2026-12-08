@@ -67,6 +67,11 @@ func _seg(mat, size: Vector3, pos: Vector3, rot_deg: Vector3) -> MeshInstance:
 
 var _legs = []
 var _anim_t = 0.0
+# Per-species animation tuning, overridden in each species' _ready().
+var anim_rate := 3.4
+var anim_amp := 0.12
+var anim_lean := 0.05
+var anim_idle := 0.012
 
 # A leg is a hip pivot with its thigh and shin merged into it, so it can swing
 # as one piece. Only species that call this pay for the extra node.
@@ -87,15 +92,20 @@ func _animate(delta: float) -> void:
 	_anim_t += delta
 	var speed = Vector2(velocity.x, velocity.z).length()
 	if _legs.size() > 0:
-		var phase = _anim_t * (3.4 + speed * 1.8)
-		var amp = clamp(0.12 + speed * 0.16, 0.12, 0.50)
+		var phase = _anim_t * (anim_rate + speed * 1.8)
+		var amp = clamp(anim_amp + speed * 0.16, anim_amp, 0.55)
 		for i in range(_legs.size()):
 			var sgn = 1.0 if i % 2 == 0 else -1.0
 			_legs[i].rotation.x = sin(phase) * amp * sgn
 	# Lurching idle plus a lean into the direction of travel. The AI only ever
 	# writes rotation.y, so these two axes are ours.
-	rotation.x = -clamp(speed * 0.05, 0.0, 0.10) + sin(_anim_t * 1.6) * 0.012
+	rotation.x = -clamp(speed * anim_lean, 0.0, 0.10) + sin(_anim_t * 1.6) * anim_idle
 	rotation.z = sin(_anim_t * 0.85) * 0.02
+	_animate_extra(delta)
+
+# Species without legs animate whatever suits their silhouette here.
+func _animate_extra(_delta: float) -> void:
+	pass
 
 func _commit_body() -> void:
 	if _body_mb == null or _body_committed:

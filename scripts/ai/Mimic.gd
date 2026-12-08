@@ -122,3 +122,9 @@ func reveal() -> void:
 		_shape.disabled = false
 	_set_state(State.CHASE)
 	AudioDirector.play_at("monster_growl_1", global_transform.origin, -2.0)
+
+# No legs: the revealed body sways and settles instead of walking.
+func _animate_extra(_delta: float) -> void:
+	if _body != null and _body.visible:
+		_body.rotation.y = sin(_anim_t * 0.9) * 0.06
+		_body.rotation.z = sin(_anim_t * 0.6) * 0.02

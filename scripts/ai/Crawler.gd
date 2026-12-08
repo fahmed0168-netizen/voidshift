@@ -5,6 +5,10 @@ extends "res://scripts/ai/MonsterBase.gd"
 # notice a tall thing behind.
 
 func _ready():
+	anim_rate = 6.0
+	anim_amp = 0.30
+	anim_lean = 0.02
+	anim_idle = 0.006
 	name = "Crawler"
 	move_speed = 2.65
 	chase_speed = 5.25
@@ -50,6 +54,7 @@ func _build_body() -> void:
 		add_child(e)
 	for sx in [-0.34, 0.34]:
 		for sz in [-0.48, 0.44]:
-			_seg(skin, Vector3(0.14, 0.28, 0.14), Vector3(sx * 1.18, 0.34, sz), Vector3(0, 0, sx * 20.0))
-			_seg(skin, Vector3(0.12, 0.32, 0.12), Vector3(sx * 1.34, 0.13, sz + 0.06), Vector3(0, 0, sx * 10.0))
+			_add_leg(skin, Vector3(sx * 1.18, 0.48, sz), [
+				[Vector3(sx * 1.18, 0.34, sz), Vector3(0.14, 0.28, 0.14), Vector3(0, 0, sx * 20.0)],
+				[Vector3(sx * 1.34, 0.13, sz + 0.06), Vector3(0.12, 0.32, 0.12), Vector3(0, 0, sx * 10.0)]])
 	_seg(skin, Vector3(0.16, 0.20, 1.30), Vector3(0, 0.66, 0.05), Vector3(0, 0, 0))
