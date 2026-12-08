@@ -1,0 +1,95 @@
+# VOIDSHIFT
+
+A co-op horror scrap-collection game. You and your crew land on dead moons, haul
+scrap out of abandoned facilities to meet a quota, and try to leave before
+whatever is inside finds you.
+
+Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
+whole thing is generated in code: no imported art, no third-party assets.
+
+## Current build: v1.0.0 - single-player slice
+
+Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
+
+- **The ship** - a safe room with a computer terminal, a scrap bay, a battery
+  charger and a live crew monitor.
+- **Three moons** - each with its own sky, fog and facility layout parameters.
+- **Procedural facility** - rooms, corridors, doors, a security vault with a
+  console, a locked door, a basement level, an airlock and a fire exit. Every
+  layout is validated for reachability before the run starts.
+- **Scrap** - 12 types with their own value and weight; heavy items need both
+  hands.
+- **Quota economy** - three-day cycles, a gear shop, and a firing screen if you
+  come back short.
+- **The Stalker** - patrols, investigates noise, chases, loses you, attacks.
+  One monster in this build.
+- **Equipment** - flashlight with a battery that drains, plus shop gear
+  (battery, lens, medkit).
+- **Menus and settings** - main menu, pause menu, settings that persist to
+  `user://settings.cfg` (resolution, fullscreen, vsync, shadows, fog distance,
+  FOV, mouse sensitivity, volumes, head bob).
+
+## Download
+
+Grab `voidshift-v1.0.0-windows.zip` from the
+[releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
+
+Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the
+exe; that file holds the game data.
+
+**Requirements:** 64-bit Windows, a GPU with OpenGL 3.3 support (the renderer is
+GLES2, tuned for cards like a GeForce GT 210). No installer, no runtime to
+install.
+
+## Controls
+
+| Action | Key |
+| --- | --- |
+| Move | W A S D |
+| Sprint | Shift |
+| Crouch | Ctrl |
+| Jump | Space |
+| Interact / pick up | E |
+| Drop held item | Q |
+| Flashlight | F |
+| Scan | Tab |
+| Pause / settings | Esc |
+
+## Build from source
+
+1. Install Godot **3.5.3** (standard build) and its export templates.
+2. Open `project.godot`, or run headless:
+
+```
+godot --path . --export-pack "Windows Desktop" build/voidshift.pck
+```
+
+The pack goes next to the Windows export template (`windows_64_release.exe`
+renamed to `voidshift.exe`). The two files together are the build.
+
+## Tests
+
+`tests/TestRunner.tscn` runs 57 checks over generation, pathing, economy, AI and
+player physics:
+
+```
+godot --no-window --path . res://tests/TestRunner.tscn
+```
+
+`tests/CaptureShots.tscn` renders the screenshots used in release notes.
+
+## Assets and licences
+
+Everything is original: audio is synthesized by `tools/gen_audio.py`, textures
+are generated from noise at load time, geometry is built from primitives in
+code, and the two fonts are under the SIL Open Font License. Per-file details
+are in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
+
+## Roadmap
+
+- **v1.1 - dread:** the rest of the monsters, fog and flickering lights,
+  ambient events, tuned damage and death.
+- **v1.2 - crew:** real co-op. Host and join over LAN discovery or direct
+  IP:port, UPnP port mapping when the router allows it, and the host's public
+  IP and port shown when it doesn't. Shared scrap, ship inventory, spectator
+  camera when you die. No relay service.
