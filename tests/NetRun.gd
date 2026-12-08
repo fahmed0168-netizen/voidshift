@@ -54,6 +54,15 @@ func _run():
 	world.launch(0)
 	for i in range(6):
 		yield(get_tree(), "idle_frame")
+	# Pose the client inside the window where both peers are exchanging state, so
+	# the host can prove crouch and the carried item cross the wire.
+	if mode == "client" and world.player != null:
+		# Hold the crouch action down the way a player would, so the flag the net
+		# layer sends comes from the real input path and stays on.
+		Input.action_press("crouch")
+		if world.scrap_items.size() > 0:
+			world.player.pick_up(world.scrap_items[0])
+		print("CLIENT POSE crouching=", world.player.crouching, " held=", world.player.held_item != null)
 	print("%s LOOT before=%d" % [mode.to_upper(), world.scrap_items.size()])
 	if mode == "host" and world.scrap_items.size() > 0:
 		world.on_scrap_taken(world.scrap_items[0])
@@ -93,13 +102,6 @@ func _run():
 			GameState.deposit_scrap({"id": "scrap_test", "name": "TEST LUMP", "value": 10, "weight": 1.0})
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
-	if mode == "client":
-		world.player.crouching = true
-		if world.scrap_items.size() > 0:
-			world.player.pick_up(world.scrap_items[0])
-		print("CLIENT POSE crouching=", world.player.crouching, " held=", world.player.held_item != null)
-		for i in range(30):
-			yield(get_tree(), "idle_frame")
 	print("%s HOLD items=%d value=%d" % [mode.to_upper(), GameState.ship_scrap.size(), GameState.ship_value()])
 	print("%s RESULT remotes=%d states_received=%d relayed=%d net_active=%s crouch_seen=%d held_seen=%d held_names=%s" % [mode.to_upper(), world.net_players.size(), states, Net.relayed, String(Net.active()), crouch_seen, held_seen, String(held_names.keys())])
 	get_tree().quit(0)
