@@ -289,7 +289,7 @@ func _build_lights() -> void:
 			var hbox = CubeMesh.new()
 			hbox.size = Vector3(1.6, 0.06, 0.68)
 			housing.mesh = hbox
-			housing.material_override = mats.mats["metal"]
+			housing.material_override = mats.mats["ceiling"]
 			housing.translation = Vector3(pos.x, y + Consts.WALL_H - 0.10, pos.z)
 			housing.cast_shadow = MeshInstance.SHADOW_CASTING_SETTING_OFF
 			root.add_child(housing)
