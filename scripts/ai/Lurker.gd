@@ -10,7 +10,7 @@ var home_set = false
 
 func _ready():
 	anim_rate = 2.6
-	anim_amp = 0.20
+	anim_amp = 0.26
 	anim_lean = 0.06
 	anim_idle = 0.020
 	name = "Lurker"

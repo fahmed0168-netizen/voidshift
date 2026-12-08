@@ -126,5 +126,5 @@ func reveal() -> void:
 # No legs: the revealed body sways and settles instead of walking.
 func _animate_extra(_delta: float) -> void:
 	if _body != null and _body.visible:
-		_body.rotation.y = sin(_anim_t * 0.9) * 0.06
-		_body.rotation.z = sin(_anim_t * 0.6) * 0.02
+		_body.rotation.y = sin(_anim_t * 0.9) * 0.15
+		_body.rotation.z = sin(_anim_t * 0.6) * 0.05

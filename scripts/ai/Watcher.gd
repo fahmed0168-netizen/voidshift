@@ -8,8 +8,8 @@ var home = Vector3.ZERO
 var home_set = false
 
 func _ready():
-	anim_rate = 3.0
-	anim_amp = 0.10
+	anim_rate = 2.6
+	anim_amp = 0.34
 	anim_lean = 0.04
 	anim_idle = 0.018
 	name = "Watcher"
