@@ -29,7 +29,7 @@ func _init(seed_value: int = 7):
 	mats["scrap_e"] = _flat(Color(0.45, 0.45, 0.48), 0.3, 0.8)
 	mats["monster_skin"] = _flat(Color(0.09, 0.08, 0.08), 0.95, 0.0)
 	mats["monster_eye"] = _emissive(Color(0.9, 0.55, 0.15), 3.0)
-	mats["light_panel"] = _emissive(Color(0.85, 0.88, 0.82), 1.6)
+	mats["light_panel"] = _emissive(Color(0.62, 0.66, 0.58), 0.7)
 	mats["screen"] = _emissive(Color(0.25, 0.55, 0.6), 1.1)
 	for k in ["ship_hull", "ship_floor", "ground", "rock"]:
 		var sc: SpatialMaterial = mats[k]

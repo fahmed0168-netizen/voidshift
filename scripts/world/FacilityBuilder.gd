@@ -285,12 +285,20 @@ func _build_lights() -> void:
 			lamp.shadow_enabled = false
 			lamp.light_specular = 0.1
 			root.add_child(lamp)
+			var housing = MeshInstance.new()
+			var hbox = CubeMesh.new()
+			hbox.size = Vector3(1.6, 0.06, 0.68)
+			housing.mesh = hbox
+			housing.material_override = mats.mats["metal"]
+			housing.translation = Vector3(pos.x, y + Consts.WALL_H - 0.10, pos.z)
+			housing.cast_shadow = MeshInstance.SHADOW_CASTING_SETTING_OFF
+			root.add_child(housing)
 			var panel = MeshInstance.new()
 			var box = CubeMesh.new()
-			box.size = Vector3(1.4, 0.08, 0.5)
+			box.size = Vector3(1.36, 0.03, 0.46)
 			panel.mesh = box
 			panel.material_override = mats.mats["light_panel"]
-			panel.translation = Vector3(pos.x, y + Consts.WALL_H - 0.12, pos.z)
+			panel.translation = Vector3(pos.x, y + Consts.WALL_H - 0.14, pos.z)
 			panel.cast_shadow = MeshInstance.SHADOW_CASTING_SETTING_OFF
 			root.add_child(panel)
 

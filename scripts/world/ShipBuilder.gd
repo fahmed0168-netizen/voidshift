@@ -52,7 +52,8 @@ func build(parent: Node, materials: MaterialLibrary, world) -> void:
 	mb.add_box(Vector3(3.1, 0.6, -1.7), Vector3(2.0, 1.2, 1.2), "rust", 1.0, MeshBuilder.ALL_FACES, true)
 	mb.add_box(Vector3(4.1, 0.9, 0.6), Vector3(0.5, 1.8, 0.8), "metal", 1.0, MeshBuilder.ALL_FACES, true)
 	for x in [-2.4, 0.0, 2.4]:
-		mb.add_box(Vector3(x, H - 0.02, 0), Vector3(1.6, 0.06, 0.6), "light_panel", 1.0, MeshBuilder.ALL_FACES, false)
+		mb.add_box(Vector3(x, H - 0.01, 0), Vector3(1.75, 0.05, 0.72), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+		mb.add_box(Vector3(x, H - 0.05, 0), Vector3(1.5, 0.03, 0.5), "light_panel", 1.0, MeshBuilder.ALL_FACES, false)
 	mb.commit(root, materials.mats)
 	mb.commit_collision(root)
 	var screen = MeshInstance.new()
