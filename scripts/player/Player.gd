@@ -38,6 +38,8 @@ var _step_distance = 0.0
 var _bob_phase = 0.0
 var _bob_amount = 0.0
 var _shake = 0.0
+var _invuln = 0.0
+var _heart_t = 0.0
 var _focus = null
 var _probe_timer = 0.0
 var _low_battery_warned = false
@@ -304,6 +306,11 @@ func drop_held() -> void:
 func take_damage(amount: float, from_position: Vector3 = Vector3.ZERO) -> void:
 	if dead:
 		return
+	# A short window after a hit, so two monsters on top of you do not delete
+	# the whole health bar in the same frame.
+	if _invuln > 0.0:
+		return
+	_invuln = 0.5
 	health = max(0.0, health - amount)
 	emit_signal("health_changed", health, Consts.MAX_HEALTH)
 	_shake = 0.6
@@ -324,6 +331,12 @@ func _die() -> void:
 	AudioDirector.play("alarm", -6.0, 0.9)
 
 func _handle_bob(delta):
+	_invuln = max(0.0, _invuln - delta)
+	if not dead and health <= 35.0:
+		_heart_t -= delta
+		if _heart_t <= 0.0:
+			_heart_t = 1.15
+			AudioDirector.play("heartbeat", -11.0, 1.0)
 	if not Settings.head_bob:
 		head.translation.y = lerp(head.translation.y, (CROUCH_HEIGHT if crouching else STAND_HEIGHT) - 0.15, 0.2)
 		return

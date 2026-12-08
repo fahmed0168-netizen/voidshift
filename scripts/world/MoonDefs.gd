@@ -10,6 +10,7 @@ const MOONS := [
 		"loot_density": 0.9, "richness": 1.0, "fog": Color(0.05, 0.06, 0.07),
 		"sky": Color(0.03, 0.04, 0.06), "ground": Color(0.14, 0.14, 0.13),
 		"facility": "KESTREL-9 RELAY STATION",
+		"roster": ["stalker"],
 	},
 	{
 		"id": "vantor", "name": "VANTOR-3", "risk": "MEDIUM", "cost": 12,
@@ -17,6 +18,7 @@ const MOONS := [
 		"loot_density": 1.1, "richness": 1.35, "fog": Color(0.07, 0.05, 0.05),
 		"sky": Color(0.05, 0.03, 0.03), "ground": Color(0.17, 0.13, 0.11),
 		"facility": "VANTOR-3 PROCESSING PLANT",
+		"roster": ["stalker", "crawler"],
 	},
 	{
 		"id": "ashgrave", "name": "ASHGRAVE", "risk": "HIGH", "cost": 28,
@@ -24,11 +26,16 @@ const MOONS := [
 		"loot_density": 1.25, "richness": 1.7, "fog": Color(0.05, 0.07, 0.06),
 		"sky": Color(0.02, 0.04, 0.03), "ground": Color(0.10, 0.13, 0.11),
 		"facility": "ASHGRAVE DEEP LABORATORY",
+		"roster": ["crawler", "stalker", "watcher", "lurker"],
 	},
 ]
 
 static func get_moon(index: int) -> Dictionary:
 	return MOONS[clamp(index, 0, MOONS.size() - 1)]
+
+static func monster_roster(index: int) -> Array:
+	var m = get_moon(index)
+	return m.get("roster", ["stalker"])
 
 static func count() -> int:
 	return MOONS.size()

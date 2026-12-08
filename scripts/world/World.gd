@@ -25,7 +25,15 @@ var monitor
 var monsters = []
 var scrap_items = []
 var phase = "orbit"
+const MONSTER_SCRIPTS := {
+	"stalker": "res://scripts/ai/Stalker.gd",
+	"crawler": "res://scripts/ai/Crawler.gd",
+	"watcher": "res://scripts/ai/Watcher.gd",
+	"lurker": "res://scripts/ai/Lurker.gd",
+}
+
 var moon_index = 0
+var ambience = null
 var player_inside = true
 var facility_offset = FACILITY_OFFSET
 var _env: Environment
@@ -190,6 +198,12 @@ func enter_facility(via_fire: bool) -> void:
 	surface.root.visible = false
 	facility.root.visible = true
 	_set_ambient(1.0)
+	_start_ambience()
+	# The air inside is thicker than the surface: shorter fog, darker tint.
+	var moon: Dictionary = MoonDefs.get_moon(moon_index)
+	_env.fog_depth_begin = 1.5
+	_env.fog_depth_end = min(38.0, Settings.fog_distance())
+	_env.fog_color = (moon["fog"] as Color).darkened(0.35)
 	# Spawn just inside the door, pushed into the room it opens onto, so the
 	# player never starts inside the doorway mesh or an adjacent wall.
 	var door_local: Vector3 = facility.exit_world if via_fire else facility.entrance_world
@@ -214,6 +228,11 @@ func leave_facility(via_fire: bool) -> void:
 		return
 	facility.root.visible = false
 	surface.root.visible = true
+	_stop_ambience()
+	var moon: Dictionary = MoonDefs.get_moon(moon_index)
+	_env.fog_color = moon["fog"]
+	_env.fog_depth_begin = 5.0
+	_env.fog_depth_end = Settings.fog_distance()
 	_set_ambient(0.35)
 	var pos: Vector3 = surface.fire_exit_position if via_fire else surface.airlock_position + Vector3(0, 0, 5.0)
 	player.teleport(pos, Vector3(0, 0, 1))
@@ -302,11 +321,15 @@ func _spawn_monsters() -> void:
 	monsters = []
 	if facility == null:
 		return
+	var roster: Array = MoonDefs.monster_roster(moon_index)
+	if roster.empty():
+		roster = ["stalker"]
 	var count = 0
 	for point in facility.monster_points:
+		var key = String(roster[count % roster.size()])
 		var monster = KinematicBody.new()
-		monster.name = "Stalker%d" % count
-		monster.set_script(load("res://scripts/ai/Stalker.gd"))
+		monster.name = "%s%d" % [key.capitalize(), count]
+		monster.set_script(load(String(MONSTER_SCRIPTS.get(key, MONSTER_SCRIPTS["stalker"]))))
 		monster.translation = point + facility_offset + Vector3(0, 0.1, 0)
 		add_child(monster)
 		monster.setup(self, facility.nav, facility_offset)
@@ -314,6 +337,21 @@ func _spawn_monsters() -> void:
 		monster.visible = false
 		monsters.append(monster)
 		count += 1
+
+func _start_ambience() -> void:
+	if ambience == null:
+		ambience = load("res://scripts/world/AmbientDirector.gd").new()
+		ambience.name = "Ambience"
+		add_child(ambience)
+	ambience.world = self
+	ambience.nav = facility.nav if facility != null else null
+	ambience.offset = facility_offset
+	ambience.timer = rand_range(4.0, 9.0)
+	ambience.active = true
+
+func _stop_ambience() -> void:
+	if ambience != null:
+		ambience.active = false
 
 func _set_monsters_active(active: bool) -> void:
 	for m in monsters:

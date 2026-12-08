@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.0.0 - single-player slice
+## Current build: v1.1.0 - dread pass
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -21,8 +21,18 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
   hands.
 - **Quota economy** - three-day cycles, a gear shop, and a firing screen if you
   come back short.
-- **The Stalker** - patrols, investigates noise, chases, loses you, attacks.
-  One monster in this build.
+- **Four monsters**, each with its own brain:
+  - **Stalker** - patrols, investigates noise, chases, loses you, attacks.
+  - **Crawler** - low and fast, half-blind, hunts the noise you make.
+  - **Watcher** - a sentry. Does not wander; holds a long narrow line of sight
+    and walks back to its post when it loses you.
+  - **Lurker** - sits in the dark until you are within reach, then does not stop.
+  Moons carry different rosters: Kestrel-9 has a Stalker, Vantor-3 adds
+  Crawlers, Ashgrave runs all four.
+- **Facility ambience** - creaks, drips, machinery, distant growls and slamming
+  doors placed around you. The loud ones are noises the monsters hear, so a
+  clank in the next room can pull something off your trail or toward you.
+- **Failing lights** - every facility lamp flickers on its own cycle.
 - **Equipment** - flashlight with a battery that drains, plus shop gear
   (battery, lens, medkit).
 - **Menus and settings** - main menu, pause menu, settings that persist to
@@ -87,8 +97,6 @@ are in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
 ## Roadmap
 
-- **v1.1 - dread:** the rest of the monsters, fog and flickering lights,
-  ambient events, tuned damage and death.
 - **v1.2 - crew:** real co-op. Host and join over LAN discovery or direct
   IP:port, UPnP port mapping when the router allows it, and the host's public
   IP and port shown when it doesn't. Shared scrap, ship inventory, spectator

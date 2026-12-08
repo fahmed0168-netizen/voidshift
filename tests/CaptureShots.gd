@@ -31,6 +31,21 @@ func _run():
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
 	_save("shot3_facility.png")
+	# shot5: a monster standing in the flashlight beam, mid and close
+	if world.monsters.size() > 0:
+		var m = world.monsters[0]
+		m.active = true
+		m.visible = true
+		var p: Vector3 = world.player.global_transform.origin
+		var fwd: Vector3 = -world.player.global_transform.basis.z
+		m.global_transform.origin = p + fwd * 4.4
+		for i in range(6):
+			yield(get_tree(), "idle_frame")
+		_save("shot5_monster.png")
+		m.global_transform.origin = p + fwd * 2.9
+		for i in range(6):
+			yield(get_tree(), "idle_frame")
+		_save("shot6_monster_close.png")
 	world.open_terminal()
 	for i in range(6):
 		yield(get_tree(), "idle_frame")
