@@ -8,16 +8,16 @@ var mats = {}
 func _init(seed_value: int = 7):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	mats["floor"] = _noise_mat(0.95, 3.4, Color(0.30, 0.30, 0.31), Color(0.16, 0.16, 0.17), rng, 0.05)
-	mats["wall"] = _noise_mat(0.9, 2.6, Color(0.34, 0.33, 0.30), Color(0.18, 0.18, 0.17), rng, 0.0)
-	mats["ceiling"] = _noise_mat(1.0, 2.2, Color(0.22, 0.22, 0.23), Color(0.10, 0.10, 0.11), rng, 0.0)
-	mats["rust"] = _noise_mat(0.85, 3.0, Color(0.33, 0.19, 0.12), Color(0.14, 0.08, 0.05), rng, 0.1)
-	mats["metal"] = _noise_mat(0.35, 4.0, Color(0.36, 0.37, 0.39), Color(0.19, 0.20, 0.22), rng, 0.75)
-	mats["door"] = _noise_mat(0.4, 2.0, Color(0.28, 0.30, 0.32), Color(0.14, 0.15, 0.16), rng, 0.6)
-	mats["ground"] = _noise_mat(1.0, 6.0, Color(0.17, 0.16, 0.15), Color(0.07, 0.07, 0.07), rng, 0.0)
-	mats["rock"] = _noise_mat(1.0, 3.0, Color(0.20, 0.19, 0.18), Color(0.08, 0.08, 0.08), rng, 0.0)
-	mats["ship_hull"] = _noise_mat(0.3, 2.5, Color(0.30, 0.33, 0.36), Color(0.16, 0.18, 0.20), rng, 0.7)
-	mats["ship_floor"] = _noise_mat(0.5, 2.0, Color(0.26, 0.27, 0.29), Color(0.12, 0.13, 0.14), rng, 0.4)
+	mats["floor"] = _noise_mat(0.95, 3.4, Color(0.52, 0.52, 0.54), Color(0.30, 0.30, 0.32), rng, 0.05)
+	mats["wall"] = _noise_mat(0.9, 2.6, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng, 0.0)
+	mats["ceiling"] = _noise_mat(1.0, 2.2, Color(0.40, 0.40, 0.42), Color(0.22, 0.22, 0.24), rng, 0.0)
+	mats["rust"] = _noise_mat(0.85, 3.0, Color(0.55, 0.33, 0.20), Color(0.28, 0.16, 0.10), rng, 0.1)
+	mats["metal"] = _noise_mat(0.35, 4.0, Color(0.62, 0.64, 0.66), Color(0.38, 0.39, 0.42), rng, 0.15)
+	mats["door"] = _noise_mat(0.4, 2.0, Color(0.55, 0.58, 0.62), Color(0.32, 0.34, 0.36), rng, 0.1)
+	mats["ground"] = _noise_mat(1.0, 6.0, Color(0.34, 0.32, 0.30), Color(0.16, 0.15, 0.14), rng, 0.0)
+	mats["rock"] = _noise_mat(1.0, 3.0, Color(0.40, 0.38, 0.36), Color(0.20, 0.19, 0.18), rng, 0.0)
+	mats["ship_hull"] = _noise_mat(0.3, 2.5, Color(0.58, 0.62, 0.66), Color(0.34, 0.37, 0.40), rng, 0.12)
+	mats["ship_floor"] = _noise_mat(0.5, 2.0, Color(0.55, 0.56, 0.58), Color(0.32, 0.33, 0.35), rng, 0.08)
 	mats["scrap_a"] = _flat(Color(0.42, 0.33, 0.18), 0.6, 0.5)
 	mats["scrap_b"] = _flat(Color(0.25, 0.35, 0.40), 0.5, 0.6)
 	mats["scrap_c"] = _flat(Color(0.40, 0.18, 0.16), 0.65, 0.35)
@@ -27,6 +27,12 @@ func _init(seed_value: int = 7):
 	mats["monster_eye"] = _emissive(Color(0.9, 0.55, 0.15), 3.0)
 	mats["light_panel"] = _emissive(Color(0.85, 0.88, 0.82), 1.6)
 	mats["screen"] = _emissive(Color(0.25, 0.55, 0.6), 1.1)
+	for k in ["ship_hull", "ship_floor", "ground", "rock"]:
+		var sc: SpatialMaterial = mats[k]
+		sc.params_cull_mode = SpatialMaterial.CULL_DISABLED
+	for k in ["ground", "rock"]:
+		var mm: SpatialMaterial = mats[k]
+		mm.emission_energy = 0.12
 
 func _flat(color: Color, roughness: float, metallic: float) -> SpatialMaterial:
 	var m = SpatialMaterial.new()
@@ -34,6 +40,7 @@ func _flat(color: Color, roughness: float, metallic: float) -> SpatialMaterial:
 	m.roughness = roughness
 	m.metallic = metallic
 	m.metallic_specular = 0.4
+	m.params_cull_mode = SpatialMaterial.CULL_DISABLED
 	return m
 
 func _emissive(color: Color, energy: float) -> SpatialMaterial:
@@ -56,12 +63,17 @@ func _noise_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, r
 	tex.height = 128
 	tex.seamless = true
 	tex.noise = noise
+	tex.bump_strength = 0.0
 	var m = SpatialMaterial.new()
 	m.albedo_texture = tex
-	m.albedo_color = bright.linear_interpolate(dark, 0.35)
-	m.albedo_color = bright.linear_interpolate(dark, 0.35)
+	m.albedo_color = bright.linear_interpolate(dark, 0.12)
 	m.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
 	m.roughness = roughness
 	m.metallic = metallic
 	m.metallic_specular = 0.35
+	# Faint self-lit base so no surface reads as pure black on a GT 210, where
+	# omni falloff is steep and ambient contributes very little.
+	m.emission_enabled = true
+	m.emission = bright
+	m.emission_energy = 0.05
 	return m

@@ -205,10 +205,10 @@ func _build_lights() -> void:
 			lamp.translation = Vector3(pos.x, y + Consts.WALL_H - 0.45, pos.z)
 			lamp.omni_range = 11.0
 			lamp.light_color = light_data["color"]
-			lamp.base_energy = float(light_data["energy"])
+			lamp.base_energy = float(light_data["energy"]) * 6.0
 			lamp.light_energy = lamp.base_energy
 			lamp.flicker = bool(light_data["flicker"])
-			lamp.shadow_enabled = Settings.shadow_enabled() and randf() < 0.25
+			lamp.shadow_enabled = false
 			lamp.light_specular = 0.1
 			root.add_child(lamp)
 			var panel = MeshInstance.new()
@@ -252,8 +252,8 @@ func _make_exit_door(cell: Vector2, label: String, via_fire: bool) -> Spatial:
 	node.add_child(mesh)
 	var lamp = OmniLight.new()
 	lamp.translation = Vector3(0, DOOR_H + 0.4, 0)
-	lamp.omni_range = 4.0
-	lamp.light_energy = 1.4
+	lamp.omni_range = 7.0
+	lamp.light_energy = 6.0
 	lamp.light_color = Color(0.9, 0.25, 0.2) if via_fire else Color(0.35, 0.85, 0.45)
 	lamp.shadow_enabled = false
 	node.add_child(lamp)

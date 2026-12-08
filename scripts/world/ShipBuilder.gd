@@ -74,15 +74,15 @@ func build(parent: Node, materials: MaterialLibrary, world) -> void:
 	root.add_child(monitor)
 	var lamp = OmniLight.new()
 	lamp.translation = Vector3(0, H - 0.4, 0)
-	lamp.omni_range = 9.0
-	lamp.light_energy = 1.35
+	lamp.omni_range = 11.0
+	lamp.light_energy = 1.8
 	lamp.light_color = Color(1.0, 0.93, 0.82)
-	lamp.shadow_enabled = Settings.shadow_enabled()
+	lamp.shadow_enabled = false
 	root.add_child(lamp)
 	var lamp2 = OmniLight.new()
 	lamp2.translation = Vector3(-3.0, 1.9, -1.4)
-	lamp2.omni_range = 4.5
-	lamp2.light_energy = 0.7
+	lamp2.omni_range = 8.0
+	lamp2.light_energy = 1.1
 	lamp2.light_color = Color(0.45, 0.85, 0.95)
 	lamp2.shadow_enabled = false
 	root.add_child(lamp2)

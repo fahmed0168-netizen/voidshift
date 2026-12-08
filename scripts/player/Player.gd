@@ -95,7 +95,7 @@ func _build_flashlight() -> void:
 	flashlight.spot_angle = Consts.FLASHLIGHT_ANGLE
 	flashlight.spot_angle_attenuation = 0.8
 	flashlight.spot_attenuation = 1.2
-	flashlight.light_energy = 2.1
+	flashlight.light_energy = 1.2
 	flashlight.light_color = Color(1.0, 0.96, 0.86)
 	flashlight.light_specular = 0.25
 	flashlight.shadow_enabled = Settings.shadow_enabled()
@@ -225,7 +225,7 @@ func _handle_flashlight(delta):
 				_low_battery_warned = true
 				AudioDirector.play("beep", -14.0, 0.6)
 		else:
-			flashlight.light_energy = 2.1
+			flashlight.light_energy = 1.2
 
 func set_flashlight(on: bool) -> void:
 	if on and battery <= 0.0:

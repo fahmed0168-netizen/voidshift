@@ -50,6 +50,11 @@ func _ready():
 	hud.set_location("SHIP - ORBIT")
 	hud.set_moon("-")
 
+func _set_ambient(energy: float) -> void:
+	if _env != null:
+		_env.ambient_light_energy = energy
+		_env.ambient_light_sky_contribution = 0.0
+
 func _setup_environment() -> void:
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_SKY
@@ -60,8 +65,9 @@ func _setup_environment() -> void:
 	sky.ground_bottom_color = Color(0.01, 0.01, 0.02)
 	sky.sun_energy = 0.2
 	_env.background_sky = sky
-	_env.ambient_light_color = Color(0.22, 0.24, 0.28)
-	_env.ambient_light_energy = 0.35
+	_env.ambient_light_color = Color(0.34, 0.37, 0.42)
+	_env.ambient_light_sky_contribution = 0.0
+	_env.ambient_light_energy = 0.45
 	_env.fog_enabled = Settings.fog_enabled()
 	_env.fog_color = Color(0.05, 0.06, 0.07)
 	_env.fog_depth_begin = 5.0
@@ -164,8 +170,8 @@ func launch(index: int) -> void:
 	_env.fog_color = moon["fog"]
 	_env.background_sky.sky_top_color = moon["sky"]
 	_env.background_sky.sky_horizon_color = moon["sky"] * 1.6
-	_env.ambient_light_energy = 0.22
-	_sun.light_energy = 0.18
+	_set_ambient(0.35)
+	_sun.light_energy = 0.45
 	phase = "landed"
 	player_inside = true
 	player.teleport(ship.spawn_point, Vector3(0, 0, 1))
@@ -183,9 +189,19 @@ func enter_facility(via_fire: bool) -> void:
 		return
 	surface.root.visible = false
 	facility.root.visible = true
-	var target: Vector3 = facility_offset + (facility.exit_world if via_fire else facility.entrance_world)
-	var facing = Vector3(0, 0, 1) if not via_fire else Vector3(0, 0, -1)
-	player.teleport(target, facing)
+	_set_ambient(1.0)
+	# Spawn just inside the door, pushed into the room it opens onto, so the
+	# player never starts inside the doorway mesh or an adjacent wall.
+	var door_local: Vector3 = facility.exit_world if via_fire else facility.entrance_world
+	var best_dir = Vector3(0, 0, 1) if not via_fire else Vector3(0, 0, -1)
+	var best_d = 1e9
+	for rc in facility.room_centres:
+		var d: float = (rc["pos"] as Vector3).distance_to(door_local)
+		if d < best_d:
+			best_d = d
+			best_dir = ((rc["pos"] as Vector3) - door_local).normalized()
+	var target: Vector3 = facility_offset + door_local + best_dir * 1.8
+	player.teleport(target, best_dir)
 	player.surface_type = "concrete"
 	phase = "facility"
 	_set_monsters_active(true)
@@ -198,6 +214,7 @@ func leave_facility(via_fire: bool) -> void:
 		return
 	facility.root.visible = false
 	surface.root.visible = true
+	_set_ambient(0.35)
 	var pos: Vector3 = surface.fire_exit_position if via_fire else surface.airlock_position + Vector3(0, 0, 5.0)
 	player.teleport(pos, Vector3(0, 0, 1))
 	player.surface_type = "dirt"
