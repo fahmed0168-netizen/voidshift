@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.1.0 - dread pass
+## Current build: v1.2.0 - crew link (co-op)
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -38,6 +38,15 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 - **Menus and settings** - main menu, pause menu, settings that persist to
   `user://settings.cfg` (resolution, fullscreen, vsync, shadows, fog distance,
   FOV, mouse sensitivity, volumes, head bob).
+
+- **Co-op** - one host and up to three salvagers over ENet. A crew on the same
+  network shows up in the join list by UDP broadcast; a crew across the
+  internet joins by direct IP and port. The host asks the router for a UPnP
+  port mapping and, when that fails, shows its public IP and port so the port
+  can be forwarded by hand. There is no relay service: the host is the server.
+  Crew positions are sent 20 times a second; a dead salvager's camera follows
+  a crewmate who is still breathing. The host's run seed is handed to every
+  joining crew member so everyone lands on the same facility.
 
 ## Download
 
@@ -97,7 +106,5 @@ are in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
 ## Roadmap
 
-- **v1.2 - crew:** real co-op. Host and join over LAN discovery or direct
-  IP:port, UPnP port mapping when the router allows it, and the host's public
-  IP and port shown when it doesn't. Shared scrap, ship inventory, spectator
-  camera when you die. No relay service.
+- Shared scrap and ship inventory across the crew (today each salvager carries
+  their own haul; the ship inventory is still local to each machine).

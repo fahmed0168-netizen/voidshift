@@ -23,6 +23,8 @@ var report_ui
 var pause_menu
 var monitor
 var monsters = []
+var net_players = {}
+var _net_sync = null
 var scrap_items = []
 var phase = "orbit"
 const MONSTER_SCRIPTS := {
@@ -57,6 +59,46 @@ func _ready():
 	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
 	hud.set_location("SHIP - ORBIT")
 	hud.set_moon("-")
+	_setup_net()
+
+func _setup_net() -> void:
+	if _net_sync != null or not Net.active():
+		return
+	if Net.my_id == 0:
+		Net.my_id = get_tree().get_network_unique_id()
+	Net.connect("state_received", self, "_on_net_state")
+	Net.connect("roster_changed", self, "_on_net_roster")
+	_net_sync = load("res://scripts/net/NetSync.gd").new()
+	_net_sync.name = "NetSync"
+	_net_sync.world = self
+	add_child(_net_sync)
+	_on_net_roster()
+	notify("CREW LINK UP - %d aboard" % Net.peer_count())
+
+func _on_net_roster() -> void:
+	for id in Net.names.keys():
+		var pid = int(id)
+		if pid == Net.my_id:
+			continue
+		if not net_players.has(pid):
+			_spawn_remote(pid)
+
+func _spawn_remote(pid: int) -> void:
+	var rp = Spatial.new()
+	rp.name = "Crew%d" % pid
+	rp.set_script(load("res://scripts/net/RemotePlayer.gd"))
+	rp.translation = ship.spawn_point + Vector3(0.9, 0, 0.6)
+	add_child(rp)
+	net_players[pid] = rp
+
+func _on_net_state(pid, pos, yaw) -> void:
+	var key = int(pid)
+	if key == Net.my_id:
+		return
+	if net_players.has(key) and is_instance_valid(net_players[key]):
+		net_players[key].set_target(pos, yaw)
+	elif Net.active():
+		_spawn_remote(key)
 
 func _set_ambient(energy: float) -> void:
 	if _env != null:
@@ -292,6 +334,7 @@ func end_day() -> Dictionary:
 	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
 	hud.set_location("SHIP - ORBIT")
 	hud.set_moon("-")
+	_setup_net()
 	report_ui.show_report(report)
 	return report
 

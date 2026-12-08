@@ -1,0 +1,49 @@
+extends Node
+# Two-process co-op check. Start the host first, then the client:
+#   godot --no-window --path . res://tests/NetRun.tscn -- mode=host
+#   godot --no-window --path . res://tests/NetRun.tscn -- mode=client
+# Each side prints the roster it ended up with, how many crewmates it spawned
+# and how many position updates it received, then exits.
+
+var world = null
+var states = 0
+var mode = "host"
+
+func _ready():
+	for a in OS.get_cmdline_args():
+		if a.begins_with("mode="):
+			mode = a.substr(5)
+	call_deferred("_run")
+
+func _run():
+	yield(get_tree(), "idle_frame")
+	yield(get_tree(), "idle_frame")
+	Net.connect("state_received", self, "_on_state")
+	if mode == "host":
+		Net.player_name = "HOST"
+		Net.host_seed = 4242
+		Net.host_game(47899)
+		print("HOST listening on 47899")
+	else:
+		Net.player_name = "CLIENT"
+		Net.join_game("127.0.0.1", 47899)
+		print("CLIENT dialling 127.0.0.1:47899")
+	# Wait until both peers are in the roster (or give up after ~15 s).
+	var waited = 0
+	while Net.names.size() < 2 and waited < 900:
+		yield(get_tree(), "idle_frame")
+		waited += 1
+	print("%s ROSTER names=%s my_id=%d waited_frames=%d" % [mode.to_upper(), String(Net.names), Net.my_id, waited])
+	world = load("res://scenes/World.tscn").instance()
+	add_child(world)
+	for i in range(20):
+		yield(get_tree(), "idle_frame")
+	var p = world.player
+	for i in range(70):
+		p.global_transform.origin = p.global_transform.origin + Vector3(0.02, 0, 0)
+		yield(get_tree(), "idle_frame")
+	print("%s RESULT remotes=%d states_received=%d relayed=%d net_active=%s" % [mode.to_upper(), world.net_players.size(), states, Net.relayed, String(Net.active())])
+	get_tree().quit(0)
+
+func _on_state(id, pos, yaw):
+	states += 1

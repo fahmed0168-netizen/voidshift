@@ -105,6 +105,7 @@ GameState="*res://scripts/autoload/GameState.gd"
 AudioDirector="*res://scripts/autoload/AudioDirector.gd"
 SceneFlow="*res://scripts/autoload/SceneFlow.gd"
 WorldMaterials="*res://scripts/autoload/WorldMaterials.gd"
+Net="*res://scripts/net/Net.gd"
 
 [display]
 

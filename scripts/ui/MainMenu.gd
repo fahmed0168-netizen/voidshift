@@ -5,13 +5,19 @@ const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 # Title screen: a slow orbit around a derelict hull, with the menu over it.
 
-const VERSION := "v1.0.0"
+const VERSION := "v1.2.0"
 
 var cam: Camera
 var _t = 0.0
 var root_ui: Control
 var settings_layer: Control
 var menu_box: VBoxContainer
+var coop_layer: Control
+var coop_status: Label
+var coop_ip_label: Label
+var coop_start_btn: Button
+var coop_lan_box: VBoxContainer
+var coop_join_field: LineEdit
 
 func _ready():
 	GameState.set_phase(GameState.Phase.MENU)
@@ -20,6 +26,11 @@ func _ready():
 	AudioDirector.set_ambient("amb_tense", 4.0, -20.0)
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	GameState.start_new_run()
+	Net.connect("host_result", self, "_on_net_host_result")
+	Net.connect("join_result", self, "_on_net_join_result")
+	Net.connect("seed_received", self, "_on_net_seed")
+	Net.connect("public_ip_found", self, "_on_net_public_ip")
+	Net.connect("lan_updated", self, "_refresh_lan")
 
 func _build_backdrop() -> void:
 	var materials = MaterialLibrary.new()
@@ -94,6 +105,9 @@ func _build_ui() -> void:
 	var start = UIKit.button("START NEW RUN", 22)
 	start.connect("pressed", self, "_on_start")
 	menu_box.add_child(start)
+	var coop = UIKit.button("CO-OP", 20)
+	coop.connect("pressed", self, "_on_coop")
+	menu_box.add_child(coop)
 	var settings = UIKit.button("SETTINGS", 20)
 	settings.connect("pressed", self, "_on_settings")
 	menu_box.add_child(settings)
@@ -136,6 +150,140 @@ func _build_ui() -> void:
 	var back = UIKit.button("BACK", 18)
 	back.connect("pressed", self, "_close_settings")
 	holder.add_child(back)
+	_build_coop()
+
+func _build_coop() -> void:
+	coop_layer = Control.new()
+	coop_layer.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	coop_layer.visible = false
+	root_ui.add_child(coop_layer)
+	var bg = ColorRect.new()
+	bg.color = Color(0.01, 0.015, 0.02, 0.96)
+	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	coop_layer.add_child(bg)
+	var panel = Panel.new()
+	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
+	panel.rect_min_size = Vector2(760, 600)
+	panel.rect_size = Vector2(760, 600)
+	panel.set_anchors_and_margins_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
+	panel.rect_position = Vector2(-380, -300)
+	coop_layer.add_child(panel)
+	var margin = MarginContainer.new()
+	margin.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	margin.add_constant_override("margin_left", 26)
+	margin.add_constant_override("margin_right", 26)
+	margin.add_constant_override("margin_top", 22)
+	margin.add_constant_override("margin_bottom", 22)
+	panel.add_child(margin)
+	var box = VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_constant_override("separation", 10)
+	margin.add_child(box)
+	box.add_child(UIKit.label("CREW LINK", 30, UIKit.ACCENT, false, true))
+	var blurb = UIKit.label("A crew is one host and up to three salvagers. No relay: the host's machine is the server.", 15, UIKit.TEXT_DIM, true)
+	blurb.autowrap = true
+	box.add_child(blurb)
+	box.add_child(UIKit.spacer(6))
+	var host_btn = UIKit.button("HOST A CREW", 20)
+	host_btn.connect("pressed", self, "_on_host")
+	box.add_child(host_btn)
+	coop_status = UIKit.label("Not hosting.", 15, UIKit.TEXT_DIM, true)
+	coop_status.autowrap = true
+	box.add_child(coop_status)
+	coop_ip_label = UIKit.label("", 15, UIKit.TEXT_DIM, true)
+	coop_ip_label.autowrap = true
+	box.add_child(coop_ip_label)
+	coop_start_btn = UIKit.button("START THE RUN", 20)
+	coop_start_btn.connect("pressed", self, "_on_coop_start")
+	coop_start_btn.visible = false
+	box.add_child(coop_start_btn)
+	box.add_child(UIKit.spacer(8))
+	box.add_child(UIKit.label("JOIN A CREW ON THIS NETWORK", 16, UIKit.ACCENT, false, true))
+	coop_lan_box = VBoxContainer.new()
+	coop_lan_box.add_constant_override("separation", 6)
+	box.add_child(coop_lan_box)
+	box.add_child(UIKit.spacer(6))
+	box.add_child(UIKit.label("OR TYPE THE HOST'S ADDRESS", 16, UIKit.ACCENT, false, true))
+	var row = HBoxContainer.new()
+	row.add_constant_override("separation", 8)
+	box.add_child(row)
+	coop_join_field = LineEdit.new()
+	coop_join_field.placeholder_text = "192.168.1.20"
+	coop_join_field.text = "127.0.0.1"
+	coop_join_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(coop_join_field)
+	var join_btn = UIKit.button("JOIN", 18)
+	join_btn.connect("pressed", self, "_on_join")
+	row.add_child(join_btn)
+	var back = UIKit.button("BACK", 18)
+	back.connect("pressed", self, "_close_coop")
+	box.add_child(back)
+
+func _on_coop() -> void:
+	AudioDirector.play("ui_click", -6.0)
+	coop_layer.visible = true
+	Net.listen_for_lan()
+	_refresh_lan()
+
+func _close_coop() -> void:
+	AudioDirector.play("ui_back", -6.0)
+	coop_layer.visible = false
+
+func _on_host() -> void:
+	AudioDirector.play("ui_confirm", -4.0)
+	Net.player_name = "CREW"
+	GameState.start_new_run()
+	Net.host_seed = GameState.seed_base
+	Net.host_game(Net.GAME_PORT)
+
+func _on_join() -> void:
+	AudioDirector.play("ui_confirm", -4.0)
+	Net.player_name = "CREW"
+	Net.join_game(coop_join_field.text, Net.GAME_PORT)
+
+func _on_coop_start() -> void:
+	AudioDirector.play("ui_confirm", -4.0)
+	SceneFlow.goto("res://scenes/World.tscn")
+
+func _on_net_host_result(ok: bool, message: String) -> void:
+	coop_status.text = message
+	if not ok:
+		return
+	coop_start_btn.visible = true
+	coop_ip_label.text = "UPnP: %s\nCrew join with %s port %d" % [Net.upnp_message, Net.public_ip if Net.public_ip != "" else "<your public IP>", Net.port]
+
+func _on_net_join_result(ok: bool, message: String) -> void:
+	coop_status.text = message
+	if ok and message.begins_with("Connected"):
+		Net.rpc_id(1, "request_seed")
+
+func _on_net_seed(seed_value: int) -> void:
+	GameState.start_new_run(seed_value)
+	SceneFlow.goto("res://scenes/World.tscn")
+
+func _on_net_public_ip(ip: String) -> void:
+	if coop_ip_label != null and Net.is_host:
+		coop_ip_label.text = "UPnP: %s\nCrew join with %s port %d" % [Net.upnp_message, ip, Net.port]
+
+func _refresh_lan() -> void:
+	if coop_lan_box == null:
+		return
+	for c in coop_lan_box.get_children():
+		c.queue_free()
+	var hosts = Net.lan_list()
+	if hosts.empty():
+		coop_lan_box.add_child(UIKit.label("No crews answering on this network yet", 15, UIKit.TEXT_DIM, true))
+	else:
+		for h in hosts:
+			var b = UIKit.button("%s   %s:%d" % [String(h["name"]), String(h["address"]), int(h["port"])], 16)
+			b.connect("pressed", self, "_on_lan_pick", [String(h["address"]), int(h["port"])])
+			coop_lan_box.add_child(b)
+
+func _on_lan_pick(address: String, port: int) -> void:
+	AudioDirector.play("ui_confirm", -4.0)
+	Net.player_name = "CREW"
+	Net.join_game(address, port)
 
 func _on_start() -> void:
 	AudioDirector.play("ui_confirm", -4.0)
