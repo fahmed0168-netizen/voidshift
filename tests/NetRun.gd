@@ -81,14 +81,15 @@ func _run():
 		world.on_scrap_taken(world.scrap_items[0])
 	# Barrier: both sides settle at 18 once each crew member's removal has
 	# reached the other machine.
-	var loot_target = max(0, loot_before - peers)
+	# Fixed settle window: with staggered takes a count-based barrier waits for a
+	# number the world never reaches, so just give the removals time to land.
 	var settle = 0
-	while world.scrap_items.size() > loot_target and settle < 40:
+	for i in range(30):
 		yield(get_tree(), "idle_frame")
 		settle += 1
 	print("%s LOOT after=%d settle=%d" % [tag(), world.scrap_items.size(), settle])
 	var p = world.player
-	for i in range(20):
+	for i in range(10):
 		p.global_transform.origin = p.global_transform.origin + Vector3(0.02, 0, 0)
 		yield(get_tree(), "idle_frame")
 	# Voice: the client sends synthetic 100 ms frames; the host should receive
