@@ -473,10 +473,11 @@ func _test_culling() -> void:
 	holder.add_child(culler)
 	culler.camera = cam
 	var cam_pos: Vector3 = cam.global_transform.origin
-	var planes = cam.get_frustum()
+	var view: Vector2 = cam.get_viewport().size
 	var front = AABB(Vector3(-2, 0, -12), Vector3(4, 3, 4))
 	var behind = AABB(Vector3(-2, 0, 12), Vector3(4, 3, 4))
-	check(culler.aabb_visible(front, planes, cam_pos), "a chunk in front of the camera is drawn")
-	check(not culler.aabb_visible(behind, planes, cam_pos), "a chunk behind the camera is culled")
+	check(culler.box_visible(front, cam_pos, view), "a chunk in front of the camera is drawn")
+	check(not culler.box_visible(behind, cam_pos, view), "a chunk behind the camera is culled")
+	check(culler.box_visible(AABB(cam_pos - Vector3(1, 1, 1), Vector3(2, 2, 2)), cam_pos, view), "the chunk the camera stands in is drawn")
 	holder.queue_free()
 	yield(get_tree(), "idle_frame")

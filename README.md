@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.8.0 - the performance pass
+## Current build: v1.9.0 - the performance pass, culler on
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -88,14 +88,18 @@ Measured on one pinned scene (Ashgrave, 3 monsters, inside the facility,
 | build | frame p50 | draw calls | vertices/frame |
 | --- | --- | --- | --- |
 | one merged mesh per level | 254.7 ms | 116 | 390,276 |
-| chunked into 6x6-cell pieces | 144.5 ms | 261 | 79,848 |
+| chunked, culler off | 143.2 ms | 264 | 82,332 |
+| chunked, culler on | 143.8 ms | 205 | 67,464 |
 
-Chunking the facility takes the same scene from 390k to 80k vertices a frame
-(-80%) and from 254.7 ms to 144.5 ms (-43%), at the cost of more draw calls
-(116 -> 261), because one big mesh became many small ones. The chunk-level
-frustum culler in `scripts/world/Culler.gd` measures another -60% vertices on
-top of that, but it still drops a sliver of geometry that is in view in some
-layouts, so it ships **disabled** until that is fixed. It is in the tree, off.
+Against the old build: -83% vertices a frame, -44% frame time, and 77% more draw
+calls (116 -> 205), because one big mesh became many small ones. A 10-cell chunk
+size was measured too: it pulls draw calls back to 171 but costs 197 ms a frame
+and 105k vertices, so 6-cell chunks win.
+
+The culler (`scripts/world/Culler.gd`) samples each chunk's bounds on a 3x3x3
+grid and keeps the chunk when any sample projects on screen in front of the
+camera. With it on, the same frame renders pixel-identical to the culler-off
+frame (0 differing pixels), so it is not dropping anything you can see.
 
 **These are software-renderer numbers from a container, not a prediction for a
 real GPU.** Frame time on llvmpipe is dominated by rasterisation, so the honest
@@ -108,7 +112,7 @@ only as a worst-case guard.
 
 ## Download
 
-Grab `voidshift-v1.8.0-windows.zip` from the
+Grab `voidshift-v1.9.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the
