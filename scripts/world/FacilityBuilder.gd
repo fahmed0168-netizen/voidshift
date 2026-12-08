@@ -279,7 +279,7 @@ func _build_lights() -> void:
 			var lamp = OmniLight.new()
 			lamp.set_script(load("res://scripts/world/FlickerLight.gd"))
 			lamp.translation = Vector3(pos.x, y + Consts.WALL_H - 0.45, pos.z)
-			lamp.omni_range = 18.0
+			lamp.omni_range = 13.0
 			lamp.light_color = light_data["color"]
 			lamp.base_energy = float(light_data["energy"]) * 2.0
 			lamp.light_energy = lamp.base_energy
