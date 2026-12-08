@@ -176,6 +176,7 @@ func listen_for_lan() -> void:
 	_disc = PacketPeerUDP.new()
 	var err = _disc.listen(DISCOVERY_PORT, "*")
 	if err != OK:
+		print("VOIDSHIFT: discovery listener could not bind UDP %d (err %d)" % [DISCOVERY_PORT, err])
 		_disc = null
 
 func _process(delta):
@@ -184,7 +185,9 @@ func _process(delta):
 		if _timer <= 0.0:
 			_timer = 2.0
 			var msg = "%s|%s|%d" % [MAGIC, player_name, port]
-			_bcast.put_packet(msg.to_utf8())
+			for target in broadcast_targets():
+				_bcast.set_dest_address(target, DISCOVERY_PORT)
+				_bcast.put_packet(msg.to_utf8())
 	if _disc != null:
 		var got = false
 		while _disc.get_available_packet_count() > 0:
@@ -201,6 +204,21 @@ func _process(delta):
 				got = true
 		if got:
 			emit_signal("lan_updated")
+
+# The global broadcast address is not routable everywhere (and never in a
+# container), so also aim at each interface's own subnet broadcast and at
+# loopback, which is how a second copy of the game on the same machine finds a
+# host.
+func broadcast_targets() -> Array:
+	var out = ["255.255.255.255", "127.0.0.1"]
+	for a in IP.get_local_addresses():
+		if a.find(".") > 0 and not a.begins_with("127."):
+			var parts = a.split(".")
+			if parts.size() == 4:
+				var sub = "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]
+				if not out.has(sub):
+					out.append(sub)
+	return out
 
 func lan_list() -> Array:
 	var out = []
