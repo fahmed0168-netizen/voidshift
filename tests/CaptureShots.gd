@@ -76,16 +76,16 @@ func _run():
 		yield(get_tree(), "idle_frame")
 	_save("shot3_facility.png")
 	# shot11: the mimic out of its disguise, with the brute beside it.
-	var fwd = -world.player.global_transform.basis.z
+	var vfwd = -world.player.global_transform.basis.z
 	var mimic = load("res://scripts/ai/Mimic.gd").new()
 	world.add_child(mimic)
 	mimic.active = false
-	mimic.global_transform.origin = world.player.global_transform.origin + fwd * 3.4 + world.player.global_transform.basis.x * -0.95
+	mimic.global_transform.origin = world.player.global_transform.origin + vfwd * 3.4 + world.player.global_transform.basis.x * -0.95
 	mimic.reveal()
 	var brute = load("res://scripts/ai/Brute.gd").new()
 	world.add_child(brute)
 	brute.active = false
-	brute.global_transform.origin = world.player.global_transform.origin + fwd * 5.0 + world.player.global_transform.basis.x * 1.4
+	brute.global_transform.origin = world.player.global_transform.origin + vfwd * 5.0 + world.player.global_transform.basis.x * 1.4
 	brute.rotation.y = world.player.rotation.y + PI
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
