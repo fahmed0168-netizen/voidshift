@@ -23,6 +23,7 @@ var doors = []
 var door_by_cell = {}
 var loot_points = []
 var monster_points = []
+var rng = RandomNumberGenerator.new()
 var entrance_world = Vector3.ZERO
 var exit_world = Vector3.ZERO
 var room_centres = []
@@ -64,7 +65,7 @@ func _build_level(level_data: Dictionary) -> void:
 				continue
 			var centre = Vector3(cx + d.x * Consts.CELL * 0.5, y + Consts.WALL_H * 0.5, cz + d.y * Consts.CELL * 0.5)
 			var size = Vector3(Consts.WALL_T, Consts.WALL_H, Consts.CELL) if d.x != 0 else Vector3(Consts.CELL, Consts.WALL_H, Consts.WALL_T)
-			var mat = "wall" if randf() > 0.22 else "rust"
+			var mat = "wall" if rng.randf() > 0.22 else "rust"
 			mb.add_box(centre, size, mat, 1.0, MeshBuilder.ALL_FACES, true)
 	var level_root = Spatial.new()
 	level_root.name = "Level%d" % index
@@ -83,17 +84,17 @@ func _add_room_dressing(level_data: Dictionary, level_root: Spatial, y: float) -
 		var crates: int = 2 + int(r["w"]) * int(r["h"]) / 10
 		for i in range(crates):
 			var cell = Vector2(
-				randi() % int(r["w"]) + int(r["x"]),
-				randi() % int(r["h"]) + int(r["y"])
+				rng.randi() % int(r["w"]) + int(r["x"]),
+				rng.randi() % int(r["h"]) + int(r["y"])
 			)
 			if int(level_data["cells"].get(cell, FacilityGenerator.Cell.SOLID)) != FacilityGenerator.Cell.FLOOR:
 				continue
 			var cx: float = cell.x * Consts.CELL + Consts.CELL * 0.5
 			var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
-			var s: float = rand_range(0.5, 1.1)
-			var off = Vector3(rand_range(-1.1, 1.1), 0, rand_range(-1.1, 1.1))
-			mb.add_box(Vector3(cx, y + s * 0.5, cz) + off, Vector3(s, s, s), "rust" if randf() > 0.5 else "metal", 1.0, MeshBuilder.ALL_FACES, true)
-		if randf() < 0.5:
+			var s: float = rng.randf_range(0.5, 1.1)
+			var off = Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-1.1, 1.1))
+			mb.add_box(Vector3(cx, y + s * 0.5, cz) + off, Vector3(s, s, s), "rust" if rng.randf() > 0.5 else "metal", 1.0, MeshBuilder.ALL_FACES, true)
+		if rng.randf() < 0.5:
 			var cx2: float = (int(r["x"]) + int(r["w"]) * 0.5) * Consts.CELL
 			var cz2: float = (int(r["y"]) + int(r["h"]) * 0.5) * Consts.CELL
 			var len_x: float = int(r["w"]) * Consts.CELL * 0.8

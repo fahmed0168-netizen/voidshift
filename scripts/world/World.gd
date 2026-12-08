@@ -212,6 +212,9 @@ func launch(index: int) -> void:
 		_clear_world()
 		return
 	facility = FacilityBuilder.new()
+	# Decoration must come from the run seed too, or two machines build
+	# different facilities from the same layout.
+	facility.rng.seed = GameState.seed_base + index * 977 + 13
 	facility.build(self, layout, materials)
 	facility.root.translation = facility_offset
 	facility.root.visible = false
