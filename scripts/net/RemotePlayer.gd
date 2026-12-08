@@ -1,114 +1,88 @@
 extends Spatial
-# A crewmate as seen on your machine: a body that walks, crouches and shows what
-# it is carrying, plus a smoothing target that catches up with what the owner
-# sends. Everything here is driven by the state messages, so nothing is faked.
+# A crewmate as seen on your machine: the CC0 Quaternius worker model driven by
+# the clips in the file, with a head lamp on the head bone and whatever they are
+# carrying hung off the right fist. Position and yaw come from the net state, so
+# nothing here is invented.
 
-const CROUCH_DROP := 0.42
-const SWING_MAX := 0.5
-const SPEED_FOR_FULL_SWING := 3.2
+const MODEL_PATH = 'res://assets/characters/worker/Worker_Male.gltf'
+const CLIP_IDLE = 'CharacterArmature|Idle'
+const CLIP_WALK = 'CharacterArmature|Walk'
+const CLIP_CARRY = 'CharacterArmature|Walk_Carry'
+const CROUCH_DROP = 0.5
 
 var target_pos = Vector3.ZERO
 var target_yaw = 0.0
 var has_target = false
 var crouching = false
-var held_name = ""
+var held_name = ''
 
-var _body = null
-var _legs = []
-var _arms = []
-var _hand = null
-var _phase = 0.0
-var _stride_dist = 0.0
 var _speed = 0.0
 var _crouch_mix = 0.0
+var _model = null
+var _ap = null
+var _skel = null
+var _item = null
+var _lamp = null
+var _bone_idx = {}
 
 func _ready():
-	var lib = WorldMaterials.get_library()
-	var suit = null
-	var visor = null
-	if lib != null:
-		suit = lib.mats.get("metal", null)
-		visor = lib.mats.get("screen", null)
+	var packed = load(MODEL_PATH)
+	if packed == null:
+		push_error('crewmate model missing: ' + MODEL_PATH)
+		return
+	_model = packed.instance()
+	add_child(_model)
+	_ap = _find_ap(_model)
+	_skel = _find_skel(_model)
+	if _skel != null:
+		for b in ['Hips', 'UpperLeg.L', 'UpperLeg.R', 'LowerLeg.L', 'LowerLeg.R', 'Head', 'Fist.R', 'Torso']:
+			_bone_idx[b] = _skel.find_bone(b)
+	if _ap != null:
+		_ap.play(CLIP_IDLE)
 
-	# Legs hang off a hip pivot so they can swing instead of sliding.
-	for sx in [-0.16, 0.16]:
-		var hip = Spatial.new()
-		hip.translation = Vector3(sx, 1.0, 0)
-		var leg = MeshInstance.new()
-		var lb = CubeMesh.new()
-		lb.size = Vector3(0.18, 1.0, 0.18)
-		leg.mesh = lb
-		leg.translation = Vector3(0, -0.5, 0)
-		if suit != null:
-			leg.material_override = suit
-		hip.add_child(leg)
-		add_child(hip)
-		_legs.append(hip)
+	# Head lamp. It is driven from the head bone's position but keeps the body's
+	# own facing, so the cone always points where the crewmate looks.
+	_lamp = SpotLight.new()
+	_lamp.light_color = Color(1.0, 0.95, 0.85)
+	_lamp.light_energy = 2.2
+	_lamp.spot_range = 18.0
+	_lamp.spot_angle = 32.0
+	_lamp.spot_angle_attenuation = 1.1
+	_lamp.shadow_enabled = false
+	add_child(_lamp)
 
-	# Everything above the hips moves down as one when the crewmate crouches.
-	_body = Spatial.new()
-	add_child(_body)
+	# Carried scrap. It is not parented to the bone, because the bone carries the
+	# armature scale; the hand position is copied from the fist bone every frame.
+	_item = MeshInstance.new()
+	var bm = CubeMesh.new()
+	bm.size = Vector3(0.26, 0.2, 0.3)
+	_item.mesh = bm
+	var mat = SpatialMaterial.new()
+	mat.albedo_color = Color(0.78, 0.52, 0.22)
+	mat.roughness = 0.65
+	_item.material_override = mat
+	_item.visible = false
+	add_child(_item)
 
-	var torso = MeshInstance.new()
-	var tb = CubeMesh.new()
-	tb.size = Vector3(0.62, 1.0, 0.4)
-	torso.mesh = tb
-	torso.translation = Vector3(0, 1.0, 0)
-	if suit != null:
-		torso.material_override = suit
-	_body.add_child(torso)
+func _find_ap(n):
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var r = _find_ap(c)
+		if r != null:
+			return r
+	return null
 
-	var head = MeshInstance.new()
-	var hs = SphereMesh.new()
-	hs.radius = 0.23
-	hs.height = 0.46
-	head.mesh = hs
-	head.translation = Vector3(0, 1.75, 0)
-	if suit != null:
-		head.material_override = suit
-	_body.add_child(head)
+func _find_skel(n):
+	if n is Skeleton:
+		return n
+	for c in n.get_children():
+		var r = _find_skel(c)
+		if r != null:
+			return r
+	return null
 
-	var face = MeshInstance.new()
-	var fb = CubeMesh.new()
-	fb.size = Vector3(0.26, 0.12, 0.06)
-	face.mesh = fb
-	face.translation = Vector3(0, 1.76, -0.22)
-	if visor != null:
-		face.material_override = visor
-	_body.add_child(face)
-
-	# Arms, one pivot per shoulder, so they can swing and reach for a carry.
-	for sx in [-0.38, 0.38]:
-		var shoulder = Spatial.new()
-		shoulder.translation = Vector3(sx, 1.42, 0)
-		var arm = MeshInstance.new()
-		var ab = CubeMesh.new()
-		ab.size = Vector3(0.15, 0.72, 0.15)
-		arm.mesh = ab
-		arm.translation = Vector3(0, -0.36, 0)
-		if suit != null:
-			arm.material_override = suit
-		shoulder.add_child(arm)
-		_body.add_child(shoulder)
-		_arms.append(shoulder)
-
-	# What they are carrying, hung off the right hand.
-	_hand = MeshInstance.new()
-	var hb = CubeMesh.new()
-	hb.size = Vector3(0.42, 0.3, 0.3)
-	_hand.mesh = hb
-	_hand.translation = Vector3(0, -0.8, -0.14)
-	_hand.visible = false
-	# A carried piece of scrap has to read as a separate thing in the hand, so it
-	# gets its own colour instead of the suit material.
-	var scrap_mat = SpatialMaterial.new()
-	scrap_mat.albedo_color = Color(0.78, 0.52, 0.22)
-	scrap_mat.roughness = 0.7
-	_hand.material_override = scrap_mat
-	if _arms.size() == 2:
-		_arms[1].add_child(_hand)
-
-func set_target(pos: Vector3, yaw: float, crouch: bool = false, held: String = "") -> void:
+func set_target(pos: Vector3, yaw: float, crouch: bool = false, held: String = '') -> void:
 	target_pos = pos
 	target_yaw = yaw
 	crouching = crouch
@@ -123,42 +97,58 @@ func _process(delta):
 		return
 	var cur = global_transform.origin
 	var next = cur.linear_interpolate(target_pos, clamp(delta * 12.0, 0.0, 1.0))
-	var step_len = (next - cur).length()
 	if delta > 0.0:
-		var inst = step_len / delta
+		var inst = (next - cur).length() / delta
 		_speed = lerp(_speed, inst, clamp(delta * 6.0, 0.0, 1.0))
-	# The stride is locked to distance walked, so it looks the same at any frame rate.
-	_stride_dist += step_len
 	global_transform.origin = next
 	rotation.y = lerp_angle(rotation.y, target_yaw, clamp(delta * 12.0, 0.0, 1.0))
 	_animate(delta)
 
 func _animate(delta):
-	var amp = clamp(_speed / SPEED_FOR_FULL_SWING, 0.0, 1.0)
-	if amp > 0.05:
-		_phase = _stride_dist * 4.2
-	else:
-		_stride_dist = 0.0
-		_phase = 0.0
-		amp = 0.0
-	var swing = sin(_phase) * SWING_MAX * amp
+	var carrying = held_name != ''
+	# Clip choice: idle when still, walk when moving, walk_carry when loaded.
+	var clip = CLIP_IDLE
+	var spd = 1.0
+	if _speed > 0.3:
+		clip = CLIP_CARRY if carrying else CLIP_WALK
+		# The pack has no run clip, so a run is the walk clip played faster.
+		spd = clamp(_speed / 1.7, 0.7, 2.4)
+	if _ap != null:
+		if _ap.current_animation != clip:
+			_ap.play(clip)
+		_ap.playback_speed = spd
 
 	_crouch_mix = lerp(_crouch_mix, 1.0 if crouching else 0.0, clamp(delta * 8.0, 0.0, 1.0))
-	if _body != null:
-		_body.translation.y = -CROUCH_DROP * _crouch_mix
+	if _model != null:
+		_model.translation.y = -CROUCH_DROP * _crouch_mix
+	_apply_crouch_pose(_crouch_mix)
+	_place_lamp()
+	_place_item()
 
-	if _legs.size() == 2:
-		# A crouch bends the knees forward as well as sinking the body.
-		_legs[0].rotation.x = swing + 0.35 * _crouch_mix
-		_legs[1].rotation.x = -swing + 0.35 * _crouch_mix
+# The pack ships no crouch clip, so a crouch is the body dropped and the torso
+# leaned forward over whatever clip is playing.
+func _apply_crouch_pose(mix: float) -> void:
+	if _skel == null or _bone_idx.empty():
+		return
+	var torso = int(_bone_idx['Torso'])
+	_skel.set_bone_custom_pose(torso, Transform(Basis(Vector3(1, 0, 0), 0.28 * mix), Vector3.ZERO))
 
-	var carrying = held_name != ""
-	for i in range(_arms.size()):
-		var arm = _arms[i]
-		if carrying:
-			arm.rotation.x = lerp(arm.rotation.x, -1.32, clamp(delta * 10.0, 0.0, 1.0))
-		else:
-			var counter = -swing if i == 0 else swing
-			arm.rotation.x = lerp(arm.rotation.x, counter * 0.7, clamp(delta * 12.0, 0.0, 1.0))
-	if _hand != null:
-		_hand.visible = carrying
+func _place_lamp() -> void:
+	if _lamp == null or _skel == null:
+		return
+	var head = int(_bone_idx['Head'])
+	var xf = _skel.global_transform * _skel.get_bone_global_pose(head)
+	var eye = xf.origin + Vector3(0, 0.12, 0)
+	var fwd = -global_transform.basis.z
+	_lamp.global_transform = Transform(global_transform.basis, eye + fwd * 0.16)
+
+func _place_item() -> void:
+	if _item == null or _skel == null:
+		return
+	var carrying = held_name != ''
+	_item.visible = carrying
+	if not carrying:
+		return
+	var fist = int(_bone_idx['Fist.R'])
+	var xf = _skel.global_transform * _skel.get_bone_global_pose(fist)
+	_item.global_transform = Transform(Basis(), xf.origin + Vector3(0, -0.05, 0))

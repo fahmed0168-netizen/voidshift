@@ -1,0 +1,11 @@
+Worker_Male.gltf, buffer.bin
+Source: Quaternius, "Ultimate Animated Character Pack" (November 2019)
+  https://quaternius.com/packs/ultimatedanimatedcharacter
+  downloaded from https://opengameart.org/content/animated-characters-pack
+Licence: CC0 1.0 Universal (public domain dedication). Free for personal and
+  commercial use, no attribution required. Author: Quaternius
+  (laulhet@gmail.com), who asks for credit where possible.
+Converted: original FBX -> glTF 2.0 with FBX2glTF 0.9.7 (facebookincubator),
+  no mesh edits. Materials kept as they ship: Vest, Skin, Pants, Shirt, Hat, Face.
+Animations in the file: Defeat, Idle, PickUp, Punch, RecieveHit, Shoot_OneHanded,
+  SitDown, StandUp, Victory, Walk, Walk_Carry.

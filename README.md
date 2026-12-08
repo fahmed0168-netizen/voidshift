@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.10.0 - performance, measured
+## Current build: v1.11.0 - crewmates are real characters
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -118,7 +118,7 @@ only as a worst-case guard.
 
 ## Download
 
-Grab `voidshift-v1.10.0-windows.zip` from the
+Grab `voidshift-v1.11.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the
@@ -178,3 +178,21 @@ are in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
 - Proximity voice chat, the remaining equipment, the Mimic and the Brute, and
   a measured performance pass.
+
+## Crewmates
+
+Other players are drawn with a rigged humanoid model, not a placeholder body:
+`assets/characters/worker/Worker_Male.gltf`, the Quaternius "Ultimate Animated
+Character Pack" worker (CC0, see the licence file next to it). It has a 23-bone
+skeleton, a hard hat, a work vest and boots, and it is driven by the clips that
+ship in the file: Idle, Walk, Walk_Carry.
+
+- Moving plays Walk, and a run is the same clip played faster (the pack has no
+  run clip; the speed multiplier is reported in the code).
+- Carrying anything plays Walk_Carry and shows a scrap box at the right fist.
+- Crouching drops the body and leans the torso, because the pack has no crouch
+  clip either.
+- A head lamp rides the head bone and lights what the crewmate is looking at.
+
+The crouch flag and the carried item's name travel in the net state next to the
+position and yaw, so what you see on another machine is what they are doing.
