@@ -20,6 +20,7 @@ var nav: NavGrid
 var mats: MaterialLibrary
 var root: Spatial
 var doors = []
+var lamps = []
 var door_by_cell = {}
 var loot_points = []
 var monster_points = []
@@ -166,6 +167,7 @@ func _add_room_dressing(level_data: Dictionary, level_root: Spatial, y: float) -
 			var cz2: float = (int(r["y"]) + int(r["h"]) * 0.5) * Consts.CELL
 			var len_x: float = int(r["w"]) * Consts.CELL * 0.8
 			_bucket(buckets, Vector2(cx2 / Consts.CELL, cz2 / Consts.CELL)).add_box(Vector3(cx2, y + Consts.WALL_H - 0.35, cz2), Vector3(len_x, 0.16, 0.16), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+	_add_story_props(level_data, y, buckets)
 	for key in buckets.keys():
 		var dmb: MeshBuilder = buckets[key]
 		if dmb.tri_count <= 0:
@@ -285,6 +287,7 @@ func _build_lights() -> void:
 			lamp.shadow_enabled = false
 			lamp.light_specular = 0.1
 			root.add_child(lamp)
+			lamps.append(lamp)
 			var housing = MeshInstance.new()
 			var hbox = CubeMesh.new()
 			hbox.size = Vector3(1.6, 0.06, 0.68)
@@ -348,3 +351,53 @@ func open_security_doors() -> void:
 		if door.security:
 			door.unlock()
 			door.set_open(true)
+
+func _add_story_props(level_data: Dictionary, y: float, buckets: Dictionary) -> void:
+	# Set dressing that says people worked here and left in a hurry: toppled
+	# shelving, drums, cable spools, paperwork, a tarp over something. All of it
+	# merges into the existing material chunks, so it costs no draw calls.
+	for room in level_data["rooms"]:
+		var r: Dictionary = room
+		var picks: int = 4 + rng.randi() % 3
+		for p in range(picks):
+			var cell = Vector2(
+				rng.randi() % int(r["w"]) + int(r["x"]),
+				rng.randi() % int(r["h"]) + int(r["y"])
+			)
+			if int(level_data["cells"].get(cell, FacilityGenerator.Cell.SOLID)) != FacilityGenerator.Cell.FLOOR:
+				continue
+			var cx: float = cell.x * Consts.CELL + Consts.CELL * 0.5
+			var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
+			var mb: MeshBuilder = _bucket(buckets, cell)
+			var kind: int = rng.randi() % 8
+			if kind == 0:
+				mb.add_box(Vector3(cx, y + 0.07, cz), Vector3(2.1, 0.08, 0.62), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx - 0.85, y + 0.40, cz), Vector3(0.08, 0.74, 0.58), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx + 0.80, y + 0.28, cz + 0.10), Vector3(0.08, 0.52, 0.58), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
+			elif kind == 1:
+				for i in range(3):
+					var off = Vector3(rng.randf_range(-0.8, 0.8), 0.0, rng.randf_range(-0.8, 0.8))
+					mb.add_cylinder(Vector3(cx, y + 0.45, cz) + off, 0.32, 0.90, 10, "rust", 1.0, true)
+			elif kind == 2:
+				mb.add_cylinder(Vector3(cx, y + 0.28, cz), 0.52, 0.38, 12, "rust", 1.0, true)
+				mb.add_cylinder(Vector3(cx, y + 0.34, cz), 0.18, 0.46, 8, "metal", 1.0, false)
+			elif kind == 3:
+				mb.add_box(Vector3(cx, y + 0.36, cz), Vector3(1.30, 0.10, 0.70), "door", 1.0, MeshBuilder.ALL_FACES, true)
+				for i in range(5):
+					mb.add_box(Vector3(cx + rng.randf_range(-1.8, 1.8), y + 0.012, cz + rng.randf_range(-1.8, 1.8)), Vector3(0.34, 0.02, 0.44), "wall_c", 1.0, MeshBuilder.ALL_FACES, false)
+			elif kind == 4:
+				mb.add_box(Vector3(cx, y + 0.22, cz), Vector3(0.72, 0.40, 1.85), "trim", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx + 0.10, y + 0.40, cz - 0.20), Vector3(0.50, 0.16, 0.90), "trim", 1.0, MeshBuilder.ALL_FACES, false)
+			elif kind == 6:
+				# upright rack: two posts and three shelves, tall enough to break
+				# the room silhouette
+				mb.add_box(Vector3(cx - 0.85, y + 0.95, cz), Vector3(0.08, 1.90, 0.42), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx + 0.85, y + 0.95, cz), Vector3(0.08, 1.90, 0.42), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
+				for i in range(3):
+					mb.add_box(Vector3(cx, y + 0.35 + 0.62 * float(i), cz), Vector3(1.78, 0.05, 0.40), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+			elif kind == 7:
+				# ceiling pipe run with a valve wheel
+				mb.add_cylinder(Vector3(cx, y + Consts.WALL_H - 0.55, cz), 0.12, 3.2, 8, "metal", 1.0, false)
+				mb.add_cylinder(Vector3(cx + 0.9, y + Consts.WALL_H - 0.85, cz), 0.26, 0.10, 10, "rust", 1.0, false)
+			else:
+				mb.add_box(Vector3(cx, y + 0.006, cz), Vector3(1.5, 0.01, 1.4), "rust", 1.0, MeshBuilder.ALL_FACES, false)

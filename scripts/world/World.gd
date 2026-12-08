@@ -4,6 +4,7 @@ const MoonDefs = preload("res://scripts/world/MoonDefs.gd")
 const SurfaceBuilder = preload("res://scripts/world/SurfaceBuilder.gd")
 const ShipBuilder = preload("res://scripts/world/ShipBuilder.gd")
 const FacilityBuilder = preload("res://scripts/world/FacilityBuilder.gd")
+const FacilityEvents = preload("res://scripts/world/FacilityEvents.gd")
 const Culler = preload("res://scripts/world/Culler.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 const FacilityGenerator = preload("res://scripts/world/FacilityGenerator.gd")
@@ -17,6 +18,7 @@ var materials
 var ship: ShipBuilder
 var surface: SurfaceBuilder
 var facility: FacilityBuilder
+var facility_events = null
 var culler = null
 var player
 var hud
@@ -243,6 +245,10 @@ func launch(index: int) -> void:
 	culler.camera = player.camera
 	add_child(culler)
 	facility.connect("exit_used", self, "_on_facility_exit")
+	facility_events = FacilityEvents.new()
+	facility_events.name = "FacilityEvents"
+	add_child(facility_events)
+	facility_events.setup(self, facility, GameState.seed_base + index * 31 + 7)
 	_spawn_scrap(moon)
 	_spawn_monsters()
 	_env.fog_color = moon["fog"]
