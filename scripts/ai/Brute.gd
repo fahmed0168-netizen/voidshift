@@ -63,10 +63,12 @@ func _build_body() -> void:
 	_seg(skin, Vector3(0.34, 1.04, 0.34), Vector3(0.76, 0.94, -0.08), Vector3(-10, 0, -11))
 	_seg(skin, Vector3(0.30, 0.26, 0.30), Vector3(0.82, 0.36, -0.10), Vector3(0, 0, -11))
 	# Legs thick, short and bent.
-	_seg(skin, Vector3(0.34, 0.52, 0.36), Vector3(-0.28, 0.70, -0.02), Vector3(6, 0, 0))
-	_seg(skin, Vector3(0.28, 0.46, 0.30), Vector3(-0.30, 0.24, -0.04), Vector3(-4, 0, 0))
-	_seg(skin, Vector3(0.34, 0.52, 0.36), Vector3(0.28, 0.70, -0.02), Vector3(6, 0, 0))
-	_seg(skin, Vector3(0.28, 0.46, 0.30), Vector3(0.30, 0.24, -0.04), Vector3(-4, 0, 0))
+	_add_leg(skin, Vector3(-0.28, 0.96, -0.02), [
+		[Vector3(-0.28, 0.70, -0.02), Vector3(0.34, 0.52, 0.36), Vector3(6, 0, 0)],
+		[Vector3(-0.30, 0.24, -0.04), Vector3(0.28, 0.46, 0.30), Vector3(-4, 0, 0)]])
+	_add_leg(skin, Vector3(0.28, 0.96, -0.02), [
+		[Vector3(0.28, 0.70, -0.02), Vector3(0.34, 0.52, 0.36), Vector3(6, 0, 0)],
+		[Vector3(0.30, 0.24, -0.04), Vector3(0.28, 0.46, 0.30), Vector3(-4, 0, 0)]])
 
 func _physics_process(delta):
 	._physics_process(delta)

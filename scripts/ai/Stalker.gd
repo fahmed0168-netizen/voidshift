@@ -66,7 +66,9 @@ func _build_body() -> void:
 	_seg(skin, Vector3(0.16, 0.20, 0.14), Vector3(-0.50, 0.56, -0.07), Vector3(-6, 0, 8))
 	_seg(skin, Vector3(0.16, 0.22, 0.14), Vector3(0.54, 0.44, -0.08), Vector3(-10, 0, -12))
 	# Legs: thighs thicker than shins, knees slightly bent.
-	_seg(skin, Vector3(0.22, 0.50, 0.24), Vector3(-0.17, 0.62, -0.05), Vector3(4, 0, 0))
-	_seg(skin, Vector3(0.17, 0.48, 0.18), Vector3(-0.18, 0.20, -0.02), Vector3(-2, 0, 0))
-	_seg(skin, Vector3(0.22, 0.50, 0.24), Vector3(0.17, 0.62, -0.05), Vector3(4, 0, 0))
-	_seg(skin, Vector3(0.17, 0.46, 0.18), Vector3(0.18, 0.19, -0.01), Vector3(-2, 0, 0))
+	_add_leg(skin, Vector3(-0.17, 0.87, -0.05), [
+		[Vector3(-0.17, 0.62, -0.05), Vector3(0.22, 0.50, 0.24), Vector3(4, 0, 0)],
+		[Vector3(-0.18, 0.20, -0.02), Vector3(0.17, 0.48, 0.18), Vector3(-2, 0, 0)]])
+	_add_leg(skin, Vector3(0.17, 0.87, -0.05), [
+		[Vector3(0.17, 0.62, -0.05), Vector3(0.22, 0.50, 0.24), Vector3(4, 0, 0)],
+		[Vector3(0.18, 0.19, -0.01), Vector3(0.17, 0.46, 0.18), Vector3(-2, 0, 0)]])

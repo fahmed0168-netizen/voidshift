@@ -65,6 +65,38 @@ func _seg(mat, size: Vector3, pos: Vector3, rot_deg: Vector3) -> MeshInstance:
 	_body_mb.add_box(pos, size, _mat_key(mat), 1.0, MeshBuilder.ALL_FACES, false, rot_deg)
 	return null
 
+var _legs = []
+var _anim_t = 0.0
+
+# A leg is a hip pivot with its thigh and shin merged into it, so it can swing
+# as one piece. Only species that call this pay for the extra node.
+func _add_leg(mat, hip: Vector3, boxes: Array) -> void:
+	var pivot = Spatial.new()
+	pivot.name = "Leg"
+	pivot.translation = hip
+	add_child(pivot)
+	var mb = MeshBuilder.new()
+	for b in boxes:
+		var centre: Vector3 = b[0]
+		mb.add_box(centre - hip, b[1], _mat_key(mat), 1.0, MeshBuilder.ALL_FACES, false, b[2])
+	var lib = WorldMaterials.get_library()
+	mb.commit(pivot, lib.mats if lib != null else {})
+	_legs.append(pivot)
+
+func _animate(delta: float) -> void:
+	_anim_t += delta
+	var speed = Vector2(velocity.x, velocity.z).length()
+	if _legs.size() > 0:
+		var phase = _anim_t * (3.4 + speed * 1.8)
+		var amp = clamp(0.12 + speed * 0.16, 0.12, 0.50)
+		for i in range(_legs.size()):
+			var sgn = 1.0 if i % 2 == 0 else -1.0
+			_legs[i].rotation.x = sin(phase) * amp * sgn
+	# Lurching idle plus a lean into the direction of travel. The AI only ever
+	# writes rotation.y, so these two axes are ours.
+	rotation.x = -clamp(speed * 0.05, 0.0, 0.10) + sin(_anim_t * 1.6) * 0.012
+	rotation.z = sin(_anim_t * 0.85) * 0.02
+
 func _commit_body() -> void:
 	if _body_mb == null or _body_committed:
 		return
@@ -198,6 +230,7 @@ func _path_to(world_target: Vector3) -> void:
 
 func _physics_process(delta):
 	_commit_body()
+	_animate(delta)
 	if not active or world == null or world.player == null:
 		velocity = Vector3.ZERO
 		return
