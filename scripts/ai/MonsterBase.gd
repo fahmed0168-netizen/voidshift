@@ -1,4 +1,6 @@
 extends KinematicBody
+
+const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
 # Shared monster brain: perception, A* navigation and a five-state machine.
 # Subclasses set the tuning numbers and build their own body.
 
@@ -41,6 +43,53 @@ func setup(world_ref, nav_grid, offset: Vector3) -> void:
 	world = world_ref
 	nav = nav_grid
 	nav_offset = offset
+	_detail_pass()
+
+# Procedural surface detail every monster shares: shoulder plates, a chest
+# plate, ribs, a spine ridge, a brow and a jaw, and claws. Proportions come from
+# the monster's own collision shape, so each species keeps its build, and the
+# parts merge into three material chunks instead of costing a node each.
+func _detail_pass() -> void:
+	var cs = null
+	for c in get_children():
+		if c is CollisionShape:
+			cs = c
+			break
+	if cs == null or cs.shape == null:
+		return
+	var half_w := 0.35
+	var height := 1.8
+	if cs.shape is CapsuleShape:
+		half_w = cs.shape.radius
+		height = cs.shape.height
+	elif cs.shape is BoxShape:
+		half_w = cs.shape.extents.x
+		height = cs.shape.extents.y * 2.0
+	var y0: float = cs.translation.y - height * 0.5
+	var w: float = half_w * 2.0
+	var h: float = height
+	var mb = MeshBuilder.new()
+	var F = MeshBuilder.ALL_FACES
+	for sx in [-1.0, 1.0]:
+		mb.add_box(Vector3(sx * w * 0.58, y0 + h * 0.80, 0.0), Vector3(w * 0.30, h * 0.09, w * 0.52), "monster_plate", 1.0, F, false)
+	mb.add_box(Vector3(0.0, y0 + h * 0.66, -w * 0.32), Vector3(w * 0.60, h * 0.24, w * 0.10), "monster_plate", 1.0, F, false)
+	for i in range(3):
+		var yy: float = y0 + h * (0.50 + 0.055 * float(i))
+		for sx in [-1.0, 1.0]:
+			mb.add_box(Vector3(sx * w * 0.40, yy, -w * 0.14), Vector3(w * 0.16, h * 0.022, w * 0.28), "monster_plate", 1.0, F, false)
+	for i in range(4):
+		mb.add_box(Vector3(0.0, y0 + h * (0.54 + 0.085 * float(i)), w * 0.28), Vector3(w * 0.09, h * 0.05, w * 0.13), "monster_claw", 1.0, F, false)
+	mb.add_box(Vector3(0.0, y0 + h * 0.935, -w * 0.20), Vector3(w * 0.42, h * 0.030, w * 0.15), "monster_claw", 1.0, F, false)
+	mb.add_box(Vector3(0.0, y0 + h * 0.855, -w * 0.22), Vector3(w * 0.32, h * 0.038, w * 0.19), "monster_plate", 1.0, F, false)
+	for sx in [-1.0, 1.0]:
+		for i in range(3):
+			mb.add_box(Vector3(sx * w * 0.52 + (float(i) - 1.0) * w * 0.07, y0 + h * 0.40, -w * 0.08), Vector3(w * 0.045, h * 0.085, w * 0.045), "monster_claw", 1.0, F, false)
+	var holder = Spatial.new()
+	holder.name = "Detail"
+	add_child(holder)
+	var lib = WorldMaterials.get_library()
+	if lib != null:
+		mb.commit(holder, lib.mats)
 
 # A shovel or a stun charge puts the monster down for a moment: it forgets where
 # you were and stands still until the timer runs out.
