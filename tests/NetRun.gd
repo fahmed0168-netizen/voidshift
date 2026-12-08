@@ -111,11 +111,21 @@ func _run():
 		voice.falloff_db(12.0) if voice != null else 0.0,
 		voice.falloff_db(30.0) if voice != null else 0.0])
 	if is_client():
+		print("%s DEPOSIT_STATE is_host=%s is_client=%s active=%s peers=%d before=%d" % [tag(), String(Net.is_host), String(Net.is_client), String(Net.active()), Net.names.size(), GameState.ship_scrap.size()])
 		for i in range(3):
 			GameState.deposit_scrap({"id": "scrap_test", "name": "TEST LUMP", "value": 10, "weight": 1.0})
-	for i in range(10):
+		print("%s DEPOSIT_LOCAL after_calls=%d value=%d" % [tag(), GameState.ship_scrap.size(), GameState.ship_value()])
+	else:
+		print("%s DEPOSIT_STATE is_host=%s active=%s peers=%d before=%d" % [tag(), String(Net.is_host), String(Net.active()), Net.names.size(), GameState.ship_scrap.size()])
+	# Two readings, a settling window apart: frame counts are not wall-clock
+	# synchronised across four processes, so a single reading can catch the hold
+	# mid-flight and look like a replication gap when it is only lag.
+	for i in range(15):
 		yield(get_tree(), "idle_frame")
-	print("%s HOLD items=%d value=%d" % [tag(), GameState.ship_scrap.size(), GameState.ship_value()])
+	print("%s HOLD_15 items=%d value=%d" % [tag(), GameState.ship_scrap.size(), GameState.ship_value()])
+	for i in range(45):
+		yield(get_tree(), "idle_frame")
+	print("%s HOLD_60 items=%d value=%d" % [tag(), GameState.ship_scrap.size(), GameState.ship_value()])
 	print("%s RESULT remotes=%d states_received=%d relayed=%d net_active=%s crouch_seen=%d held_seen=%d held_names=%s" % [tag(), world.net_players.size(), states, Net.relayed, String(Net.active()), crouch_seen, held_seen, String(held_names.keys())])
 	get_tree().quit(0)
 
