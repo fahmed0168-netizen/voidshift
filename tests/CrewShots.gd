@@ -1,5 +1,5 @@
 extends Node
-# A bare stage (floor, wall, light, camera) with the crewmate model on it, so the
+# A bare stage (floor, wall, light, camera) with the crewmate body on it, so the
 # walk, crouch, carry and idle poses can be checked in pixels without the full
 # facility dragging the software renderer down to a few frames a second.
 
@@ -14,40 +14,46 @@ func _ready():
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.10, 0.11, 0.13)
 	e.ambient_light_color = Color(0.55, 0.6, 0.66)
-	e.ambient_light_energy = 0.45
+	e.ambient_light_energy = 0.40
 	env.environment = e
 	add_child(env)
 
 	var sun = DirectionalLight.new()
 	sun.rotation_degrees = Vector3(-48, 35, 0)
-	sun.light_energy = 1.0
+	sun.light_energy = 0.9
 	sun.shadow_enabled = true
 	add_child(sun)
+
+	# A cold rim light from behind, so the dark suit still reads against the wall.
+	var rim = DirectionalLight.new()
+	rim.rotation_degrees = Vector3(-20, 200, 0)
+	rim.light_energy = 0.7
+	rim.light_color = Color(0.62, 0.72, 0.85)
+	add_child(rim)
 
 	var floor_mi = MeshInstance.new()
 	var pm = PlaneMesh.new()
 	pm.size = Vector2(24, 24)
 	floor_mi.mesh = pm
 	var mat = SpatialMaterial.new()
-	mat.albedo_color = Color(0.30, 0.29, 0.27)
+	mat.albedo_color = Color(0.28, 0.27, 0.25)
 	mat.roughness = 0.9
 	floor_mi.material_override = mat
 	add_child(floor_mi)
 
-	# A wall behind the crew, so the head lamp has something to light.
 	var wall = MeshInstance.new()
 	var wm = CubeMesh.new()
 	wm.size = Vector3(14, 4.2, 0.4)
 	wall.mesh = wm
 	wall.translation = Vector3(0, 2.1, -4.6)
 	var wmat = SpatialMaterial.new()
-	wmat.albedo_color = Color(0.26, 0.26, 0.25)
+	wmat.albedo_color = Color(0.24, 0.24, 0.23)
 	wmat.roughness = 0.95
 	wall.material_override = wmat
 	add_child(wall)
 
 	cam = Camera.new()
-	cam.translation = Vector3(2.3, 1.75, 4.4)
+	cam.translation = Vector3(1.35, 1.45, 2.55)
 	add_child(cam)
 	cam.look_at(Vector3(0, 0.95, 0), Vector3(0, 1, 0))
 	cam.current = true
@@ -70,21 +76,21 @@ func _run():
 		yield(get_tree(), 'idle_frame')
 		if crew._speed > 3.0:
 			break
-	print('walk speed=', crew._speed, ' clip=', _clip(), ' spd=', _spd())
+	print('walk speed=', crew._speed, ' phase=', crew._phase, ' hip0=', crew._hip_pivot[0].rotation.x, ' hip1=', crew._hip_pivot[1].rotation.x)
 	_save('shot20_crew_walk.png')
 
 	_place(Vector3(-0.2, 0.0, 0.0), yaw)
 	for i in range(30):
 		crew.set_target(Vector3(-0.2, 0.0, 0.0), yaw, false, 'Welding Rig')
 		yield(get_tree(), 'idle_frame')
-	print('carry clip=', _clip(), ' item=', _item_vis())
+	print('carry shoulder=', crew._shoulder_pivot[1].rotation.x, ' item=', _item_vis())
 	_save('shot23_crew_carry.png')
 
 	_place(Vector3(-0.2, 0.0, 0.0), yaw)
 	for i in range(30):
 		crew.set_target(Vector3(-0.2, 0.0, 0.0), yaw, true, 'Welding Rig')
 		yield(get_tree(), 'idle_frame')
-	print('crouch mix=', crew._crouch_mix, ' model_y=', crew._model.translation.y, ' item=', _item_vis())
+	print('crouch mix=', crew._crouch_mix, ' hips_y=', crew._hips.translation.y, ' item=', _item_vis())
 	_save('shot21_crew_crouch.png')
 
 	# Facing the wall, so the head lamp cone shows in frame.
@@ -92,19 +98,9 @@ func _run():
 	for i in range(30):
 		crew.set_target(Vector3(0.0, 0.0, -2.0), 0.0, false, '')
 		yield(get_tree(), 'idle_frame')
-	print('idle clip=', _clip(), ' item=', _item_vis(), ' lamp=', crew._lamp.global_transform.origin if crew._lamp != null else 'none')
+	print('idle item=', _item_vis(), ' hips_y=', crew._hips.translation.y)
 	_save('shot22_crew_idle.png')
 	get_tree().quit(0)
-
-func _clip() -> String:
-	if crew._ap == null:
-		return 'none'
-	return String(crew._ap.current_animation)
-
-func _spd() -> float:
-	if crew._ap == null:
-		return -1.0
-	return crew._ap.playback_speed
 
 func _item_vis() -> bool:
 	return crew._item != null and crew._item.visible
