@@ -45,6 +45,16 @@ func _run():
 			m.reveal()
 		for i in range(6):
 			yield(get_tree(), "idle_frame")
+		var meshes = 0
+		var stack = [m]
+		while stack.size() > 0:
+			var node = stack.pop_back()
+			for c in node.get_children():
+				if c is MeshInstance:
+					meshes += 1
+				if c is Spatial:
+					stack.append(c)
+		print("%s MESHES nodes=%d" % [nm, meshes])
 		_save("mon_%s.png" % nm.to_lower())
 		m.queue_free()
 		for i in range(4):

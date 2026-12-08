@@ -54,26 +54,37 @@ func _collide(a: Vector3, b: Vector3, c: Vector3) -> void:
 const ALL_FACES := 63
 const NO_BOTTOM := 55
 
-func add_box(center: Vector3, size: Vector3, mat: String, uv_scale: float = 1.0, faces: int = ALL_FACES, collide: bool = true) -> void:
+func add_box(center: Vector3, size: Vector3, mat: String, uv_scale: float = 1.0, faces: int = ALL_FACES, collide: bool = true, rot_deg: Vector3 = Vector3.ZERO) -> void:
 	var h = size * 0.5
-	var x0 = center.x - h.x
-	var x1 = center.x + h.x
-	var y0 = center.y - h.y
-	var y1 = center.y + h.y
-	var z0 = center.z - h.z
-	var z1 = center.z + h.z
+	# Corner order matches the six face quads below, so a rotated box keeps the
+	# same winding and add_quad still derives an outward normal.
+	var c = [
+		Vector3(center.x - h.x, center.y - h.y, center.z + h.z),
+		Vector3(center.x + h.x, center.y - h.y, center.z + h.z),
+		Vector3(center.x + h.x, center.y + h.y, center.z + h.z),
+		Vector3(center.x - h.x, center.y + h.y, center.z + h.z),
+		Vector3(center.x + h.x, center.y - h.y, center.z - h.z),
+		Vector3(center.x - h.x, center.y - h.y, center.z - h.z),
+		Vector3(center.x - h.x, center.y + h.y, center.z - h.z),
+		Vector3(center.x + h.x, center.y + h.y, center.z - h.z),
+	]
+	if rot_deg != Vector3.ZERO:
+		# Same YXZ order Godot uses for rotation_degrees.
+		var basis = Basis(Vector3(0, 1, 0), deg2rad(rot_deg.y)) * Basis(Vector3(1, 0, 0), deg2rad(rot_deg.x)) * Basis(Vector3(0, 0, 1), deg2rad(rot_deg.z))
+		for i in range(c.size()):
+			c[i] = center + basis.xform(c[i] - center)
 	if faces & 16:
-		add_quad(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), mat, uv_scale, collide)
+		add_quad(c[0], c[1], c[2], c[3], mat, uv_scale, collide)
 	if faces & 32:
-		add_quad(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), mat, uv_scale, collide)
+		add_quad(c[4], c[5], c[6], c[7], mat, uv_scale, collide)
 	if faces & 1:
-		add_quad(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), mat, uv_scale, collide)
+		add_quad(c[1], c[4], c[7], c[2], mat, uv_scale, collide)
 	if faces & 2:
-		add_quad(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), mat, uv_scale, collide)
+		add_quad(c[5], c[0], c[3], c[6], mat, uv_scale, collide)
 	if faces & 4:
-		add_quad(Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x0, y1, z0), mat, uv_scale, collide)
+		add_quad(c[3], c[2], c[7], c[6], mat, uv_scale, collide)
 	if faces & 8:
-		add_quad(Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1), mat, uv_scale, collide)
+		add_quad(c[5], c[4], c[1], c[0], mat, uv_scale, collide)
 
 func add_cylinder(center: Vector3, radius: float, height: float, segments: int, mat: String, uv_scale: float = 1.0, collide: bool = true) -> void:
 	var st = _tool(mat)

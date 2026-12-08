@@ -40,23 +40,44 @@ var attack_windup = 0.45
 var search_seconds = 8.0
 
 # One segment of a body: a box with its own lean, in the skin material.
+# Segments are batched into a single mesh per material: a monster used to cost
+# 19-25 nodes and draw calls, which is what a software rasteriser feels most.
+var _body_mb = null
+var _body_committed = false
+var _mat_keys = {}
+
+func _mat_key(mat) -> String:
+	if mat == null:
+		return "monster_skin"
+	if _mat_keys.empty():
+		var lib = WorldMaterials.get_library()
+		if lib != null:
+			for k in lib.mats.keys():
+				_mat_keys[lib.mats[k]] = k
+	var found = _mat_keys.get(mat, "")
+	if String(found) == "":
+		return "monster_skin"
+	return String(found)
+
 func _seg(mat, size: Vector3, pos: Vector3, rot_deg: Vector3) -> MeshInstance:
-	var m = MeshInstance.new()
-	var b = CubeMesh.new()
-	b.size = size
-	m.mesh = b
-	m.translation = pos
-	m.rotation_degrees = rot_deg
-	if mat != null:
-		m.material_override = mat
-	add_child(m)
-	return m
+	if _body_mb == null:
+		_body_mb = MeshBuilder.new()
+	_body_mb.add_box(pos, size, _mat_key(mat), 1.0, MeshBuilder.ALL_FACES, false, rot_deg)
+	return null
+
+func _commit_body() -> void:
+	if _body_mb == null or _body_committed:
+		return
+	_body_committed = true
+	var lib = WorldMaterials.get_library()
+	_body_mb.commit(self, lib.mats if lib != null else {})
 
 func setup(world_ref, nav_grid, offset: Vector3) -> void:
 	world = world_ref
 	nav = nav_grid
 	nav_offset = offset
 	_detail_pass()
+	_commit_body()
 
 func _find_shape(n) -> CollisionShape:
 	for c in n.get_children():
@@ -176,6 +197,7 @@ func _path_to(world_target: Vector3) -> void:
 		path_index = 1
 
 func _physics_process(delta):
+	_commit_body()
 	if not active or world == null or world.player == null:
 		velocity = Vector3.ZERO
 		return
