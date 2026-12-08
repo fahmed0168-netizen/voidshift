@@ -56,6 +56,8 @@ func _ready():
 	var dark = _mat(Color(0.07, 0.07, 0.08), 0.9)       # boots, gloves
 	var hat = _mat(Color(0.38, 0.33, 0.13), 0.6)        # hard hat
 	var visor = _mat(Color(0.22, 0.30, 0.34), 0.35)     # faceplate
+	var metal = _mat(Color(0.42, 0.44, 0.46), 0.4)      # buckles and rings
+	var seam = _mat(Color(0.09, 0.10, 0.11), 0.9)       # seams and cuffs
 
 	_hips = Spatial.new()
 	_hips.translation = Vector3(0, HIP_Y, 0)
@@ -72,6 +74,12 @@ func _ready():
 	_box(_body, Vector3(0.30, 0.22, 0.05), Vector3(0, 0.48, -0.14), vest)
 	_box(_body, Vector3(0.06, 0.26, 0.05), Vector3(-0.12, 0.60, -0.12), vest)
 	_box(_body, Vector3(0.06, 0.26, 0.05), Vector3(0.12, 0.60, -0.12), vest)
+	# Seams and buckles, so the suit reads as clothing and not as one block.
+	_box(_body, Vector3(0.36, 0.02, 0.24), Vector3(0, 0.36, 0), seam)
+	_box(_body, Vector3(0.36, 0.02, 0.24), Vector3(0, 0.14, 0), seam)
+	_box(_body, Vector3(0.06, 0.05, 0.03), Vector3(-0.12, 0.52, -0.17), metal)
+	_box(_body, Vector3(0.06, 0.05, 0.03), Vector3(0.12, 0.52, -0.17), metal)
+	_box(_body, Vector3(0.09, 0.04, 0.04), Vector3(0, 0.40, -0.16), metal)
 	# Backpack: the air scrubber.
 	_box(_body, Vector3(0.26, 0.32, 0.14), Vector3(0, 0.46, 0.17), vest)
 	_box(_body, Vector3(0.06, 0.10, 0.06), Vector3(-0.09, 0.66, 0.15), dark)
@@ -103,6 +111,9 @@ func _ready():
 	brim.translation = Vector3(0, HEAD_Y - HIP_Y + 0.055, -0.01)
 	_body.add_child(brim)
 	_box(_body, Vector3(0.03, 0.06, 0.24), Vector3(0, HEAD_Y - HIP_Y + 0.16, 0), hat)
+	# A back rim and a neck flap, so the hat still reads as a hard hat from behind.
+	_box(_body, Vector3(0.20, 0.035, 0.06), Vector3(0, HEAD_Y - HIP_Y + 0.055, 0.11), hat)
+	_box(_body, Vector3(0.19, 0.06, 0.04), Vector3(0, HEAD_Y - HIP_Y - 0.02, 0.10), dark)
 
 	# Head lamp, on the front of the hat.
 	_lamp = SpotLight.new()
@@ -128,6 +139,7 @@ func _ready():
 		sh.add_child(el)
 		_elbow_pivot.append(el)
 		_box(el, Vector3(0.10, 0.26, 0.10), Vector3(0, -0.13, 0), suit)
+		_box(el, Vector3(0.11, 0.05, 0.11), Vector3(0, -0.25, 0), seam)
 		_box(el, Vector3(0.09, 0.11, 0.07), Vector3(0, -0.30, 0), dark)
 
 	# Legs: hip pivot, thigh, knee pivot, calf, boot.
@@ -147,6 +159,7 @@ func _ready():
 		an.translation = Vector3(0, -0.40, 0)
 		kn.add_child(an)
 		_ankle_pivot.append(an)
+		_box(an, Vector3(0.15, 0.05, 0.15), Vector3(0, 0.0, 0), seam)
 		_box(an, Vector3(0.14, 0.11, 0.25), Vector3(0, -0.055, -0.04), dark)
 
 	# The piece of scrap, held in the right glove.
