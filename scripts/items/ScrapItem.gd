@@ -57,6 +57,7 @@ func _add_visual(type_entry: Dictionary) -> void:
 	if lib != null and lib.mats.has(mat_name):
 		mi.material_override = lib.mats[mat_name]
 	add_child(mi)
+	_add_detail(mi, type_entry)
 	if scrap_id == "shard":
 		var glow = OmniLight.new()
 		glow.light_color = Color(0.45, 0.9, 0.85)
@@ -155,3 +156,34 @@ func _physics_process(delta):
 		t.origin = t.origin.linear_interpolate(_hold_target.origin, clamp(delta * 16.0, 0.0, 1.0))
 		t.basis = _hold_target.basis
 		global_transform = t
+
+func _add_detail(body: MeshInstance, type_entry: Dictionary) -> void:
+	# One contrasting part per item, so it has a silhouette and a second material
+	# for the beam to catch instead of reading as a single featureless block.
+	var lib = WorldMaterials.get_library()
+	if lib == null or not lib.mats.has("metal"):
+		return
+	var size: Vector3 = type_entry["size"]
+	var detail = MeshInstance.new()
+	if String(type_entry["shape"]) == "cylinder":
+		var band = CylinderMesh.new()
+		band.top_radius = size.x * 1.09
+		band.bottom_radius = size.x * 1.09
+		band.height = max(size.y * 0.11, 0.05)
+		band.radial_segments = 12
+		band.rings = 1
+		detail.mesh = band
+		detail.translation = Vector3(0, size.y * 0.16, 0)
+	else:
+		var boss = CylinderMesh.new()
+		var r = min(size.x, size.z) * 0.26
+		boss.top_radius = r
+		boss.bottom_radius = r * 1.15
+		boss.height = max(size.y * 0.18, 0.06)
+		boss.radial_segments = 10
+		boss.rings = 1
+		detail.mesh = boss
+		detail.translation = Vector3(0, size.y * 0.5 + boss.height * 0.5 - 0.005, 0)
+	detail.material_override = lib.mats["metal"]
+	detail.cast_shadow = MeshInstance.SHADOW_CASTING_SETTING_ON
+	body.add_child(detail)

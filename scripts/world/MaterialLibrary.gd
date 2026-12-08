@@ -26,11 +26,15 @@ func _init(seed_value: int = 7):
 	mats["rock"] = _noise_mat(1.0, 3.0, Color(0.40, 0.38, 0.36), Color(0.20, 0.19, 0.18), rng, 0.0)
 	mats["ship_hull"] = _noise_mat(0.3, 2.5, Color(0.58, 0.62, 0.66), Color(0.34, 0.37, 0.40), rng, 0.12)
 	mats["ship_floor"] = _noise_mat(0.5, 2.0, Color(0.55, 0.56, 0.58), Color(0.32, 0.33, 0.35), rng, 0.08)
-	mats["scrap_a"] = _flat(Color(0.42, 0.33, 0.18), 0.6, 0.5)
-	mats["scrap_b"] = _flat(Color(0.25, 0.35, 0.40), 0.5, 0.6)
-	mats["scrap_c"] = _flat(Color(0.40, 0.18, 0.16), 0.65, 0.35)
-	mats["scrap_d"] = _flat(Color(0.30, 0.42, 0.28), 0.7, 0.25)
-	mats["scrap_e"] = _flat(Color(0.45, 0.45, 0.48), 0.3, 0.8)
+	# Scrap has to read as an object under the flashlight: bright enough albedo,
+	# low metallic (GLES2 has no environment probe, so high metallic just goes
+	# black), a tight specular lobe so the beam catches an edge, and a touch of
+	# self-emission so it never collapses into a silhouette.
+	mats["scrap_a"] = _flat(Color(0.56, 0.44, 0.22), 0.38, 0.00, 0.85)
+	mats["scrap_b"] = _flat(Color(0.38, 0.48, 0.55), 0.30, 0.05, 0.95)
+	mats["scrap_c"] = _flat(Color(0.55, 0.26, 0.22), 0.50, 0.00, 0.70)
+	mats["scrap_d"] = _flat(Color(0.38, 0.52, 0.33), 0.55, 0.00, 0.60)
+	mats["scrap_e"] = _flat(Color(0.62, 0.64, 0.68), 0.20, 0.10, 1.00)
 	mats["monster_skin"] = _flat(Color(0.09, 0.08, 0.08), 0.95, 0.0)
 	mats["monster_eye"] = _emissive(Color(0.9, 0.55, 0.15), 3.0)
 	mats["monster_plate"] = _flat(Color(0.12, 0.115, 0.11), 0.88, 0.12)
@@ -43,13 +47,18 @@ func _init(seed_value: int = 7):
 	for k in ["ground", "rock"]:
 		var mm: SpatialMaterial = mats[k]
 		mm.emission_energy = 0.12
+	for k in ["scrap_a", "scrap_b", "scrap_c", "scrap_d", "scrap_e"]:
+		var sm: SpatialMaterial = mats[k]
+		sm.emission_enabled = true
+		sm.emission = sm.albedo_color
+		sm.emission_energy = 0.04
 
-func _flat(color: Color, roughness: float, metallic: float) -> SpatialMaterial:
+func _flat(color: Color, roughness: float, metallic: float, specular: float = 0.4) -> SpatialMaterial:
 	var m = SpatialMaterial.new()
 	m.albedo_color = color
 	m.roughness = roughness
 	m.metallic = metallic
-	m.metallic_specular = 0.4
+	m.metallic_specular = specular
 	m.params_cull_mode = SpatialMaterial.CULL_DISABLED
 	return m
 
