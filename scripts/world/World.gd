@@ -254,7 +254,7 @@ func launch(index: int) -> void:
 	_env.fog_color = moon["fog"]
 	_env.background_sky.sky_top_color = moon["sky"]
 	_env.background_sky.sky_horizon_color = moon["sky"] * 1.6
-	_set_ambient(0.35)
+	_set_ambient(0.60)
 	_sun.light_energy = 0.45
 	phase = "landed"
 	player_inside = true
@@ -309,7 +309,7 @@ func leave_facility(via_fire: bool) -> void:
 	_env.fog_color = moon["fog"]
 	_env.fog_depth_begin = 5.0
 	_env.fog_depth_end = Settings.fog_distance()
-	_set_ambient(0.35)
+	_set_ambient(0.60)
 	var pos: Vector3 = surface.fire_exit_position if via_fire else surface.airlock_position + Vector3(0, 0, 5.0)
 	player.teleport(pos, Vector3(0, 0, 1))
 	player.surface_type = "dirt"

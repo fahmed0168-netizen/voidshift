@@ -281,7 +281,7 @@ func _build_lights() -> void:
 			lamp.translation = Vector3(pos.x, y + Consts.WALL_H - 0.45, pos.z)
 			lamp.omni_range = 13.0
 			lamp.light_color = light_data["color"]
-			lamp.base_energy = float(light_data["energy"]) * 2.0
+			lamp.base_energy = float(light_data["energy"]) * 2.5
 			lamp.light_energy = lamp.base_energy
 			lamp.flicker = bool(light_data["flicker"])
 			lamp.shadow_enabled = false

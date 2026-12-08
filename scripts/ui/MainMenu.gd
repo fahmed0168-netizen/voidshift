@@ -5,7 +5,7 @@ const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 # Title screen: a slow orbit around a derelict hull, with the menu over it.
 
-const VERSION := "v1.16.1"
+const VERSION := "v1.16.2"
 
 var cam: Camera
 var _t = 0.0
