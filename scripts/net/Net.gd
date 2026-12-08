@@ -162,6 +162,37 @@ func broadcast_state(pos: Vector3, yaw: float) -> void:
 	else:
 		rpc_unreliable_id(1, "net_state", my_id, pos, yaw)
 
+# --- Shared ship hold ---------------------------------------------------------
+
+func broadcast_ship_scrap(list: Array) -> void:
+	if is_host:
+		rpc("net_ship_scrap", list)
+
+func broadcast_econ() -> void:
+	if is_host:
+		rpc("net_econ", GameState.credits, GameState.quota, GameState.sold_this_cycle, GameState.days_left, GameState.cycle)
+
+remote func net_ship_scrap(list: Array) -> void:
+	if not is_host:
+		GameState.apply_ship_scrap(list)
+
+remote func net_econ(c: int, q: int, sold: int, days: int, cyc: int) -> void:
+	if not is_host:
+		GameState.apply_econ(c, q, sold, days, cyc)
+
+remote func net_deposit(entry: Dictionary) -> void:
+	if not is_host:
+		return
+	GameState.deposit_scrap(entry)
+	rpc("net_ship_scrap", GameState.ship_scrap)
+
+remote func net_sell_request() -> void:
+	if not is_host:
+		return
+	GameState.sell_all()
+	rpc("net_ship_scrap", GameState.ship_scrap)
+	broadcast_econ()
+
 # --- LAN discovery -----------------------------------------------------------
 
 func _open_broadcast() -> void:

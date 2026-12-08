@@ -39,9 +39,15 @@ func _run():
 	for i in range(20):
 		yield(get_tree(), "idle_frame")
 	var p = world.player
-	for i in range(70):
+	for i in range(40):
 		p.global_transform.origin = p.global_transform.origin + Vector3(0.02, 0, 0)
 		yield(get_tree(), "idle_frame")
+	if mode == "client":
+		for i in range(3):
+			GameState.deposit_scrap({"id": "scrap_test", "name": "TEST LUMP", "value": 10, "weight": 1.0})
+	for i in range(40):
+		yield(get_tree(), "idle_frame")
+	print("%s HOLD items=%d value=%d" % [mode.to_upper(), GameState.ship_scrap.size(), GameState.ship_value()])
 	print("%s RESULT remotes=%d states_received=%d relayed=%d net_active=%s" % [mode.to_upper(), world.net_players.size(), states, Net.relayed, String(Net.active())])
 	get_tree().quit(0)
 

@@ -68,11 +68,36 @@ func ship_weight() -> float:
 	return w
 
 func deposit_scrap(data: Dictionary) -> void:
+	# In co-op the host owns the ship hold. A client asks the host instead of
+	# writing its own copy, so every crew member sees the same hold.
+	if Net.active() and not Net.is_host:
+		Net.rpc_id(1, "net_deposit", data)
+		return
 	ship_scrap.append(data)
 	total_scrap += 1
 	emit_signal("scrap_changed")
+	if Net.active() and Net.is_host:
+		Net.broadcast_ship_scrap(ship_scrap)
+
+func apply_ship_scrap(list: Array) -> void:
+	ship_scrap = []
+	for e in list:
+		ship_scrap.append(e)
+	emit_signal("scrap_changed")
+
+func apply_econ(c: int, q: int, sold: int, days: int, cyc: int) -> void:
+	credits = c
+	quota = q
+	sold_this_cycle = sold
+	days_left = days
+	cycle = cyc
+	emit_signal("credits_changed")
+	emit_signal("quota_changed")
 
 func sell_all() -> int:
+	if Net.active() and not Net.is_host:
+		Net.rpc_id(1, "net_sell_request")
+		return 0
 	var value = ship_value()
 	if value <= 0:
 		return 0
@@ -83,6 +108,9 @@ func sell_all() -> int:
 	emit_signal("credits_changed")
 	emit_signal("quota_changed")
 	emit_signal("scrap_changed")
+	if Net.active() and Net.is_host:
+		Net.broadcast_ship_scrap(ship_scrap)
+		Net.broadcast_econ()
 	return value
 
 func quota_progress() -> float:
