@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.3.0 - shared ship hold
+## Current build: v1.4.0 - shared loot
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -47,6 +47,8 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
   Crew positions are sent 20 times a second; a dead salvager's camera follows
   a crewmate who is still breathing. The host's run seed is handed to every
   joining crew member so everyone lands on the same facility.
+- **Shared loot** - every machine builds the same facility from the host's
+  run seed, and when one salvager takes an item the whole crew loses it.
 - **Shared ship hold** - the host owns the hold. A salvager who stows scrap on
   their own machine asks the host, the host records it and every crew member's
   terminal shows the same hold, the same weight and the same value. Selling is
@@ -110,5 +112,5 @@ are in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
 ## Roadmap
 
-- Shared scrap pickup: an item one salvager takes should vanish for everyone.
-  Today each machine still spawns its own copies of the same loot.
+- Proximity voice chat, the remaining equipment, the Mimic and the Brute, and
+  a measured performance pass.

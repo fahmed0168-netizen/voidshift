@@ -203,10 +203,13 @@ func launch(index: int) -> void:
 	GameState.current_moon = index
 	_clear_world()
 	_spawn_rng.seed = GameState.seed_base + GameState.landings * 7919 + index * 131
+	print("LAUNCH seed_base=%d landings=%d index=%d rng_seed=%d" % [GameState.seed_base, GameState.landings, index, _spawn_rng.seed])
 	surface = SurfaceBuilder.new()
 	surface.build(self, materials, moon, self)
 	var generator = FacilityGenerator.new()
-	var layout = generator.generate(_spawn_rng.randi(), MoonDefs.generator_params(index))
+	var gen_seed = _spawn_rng.randi()
+	var layout = generator.generate(gen_seed, MoonDefs.generator_params(index))
+	print("LAUNCH gen_seed=%d loot_flat=%d rooms=%d" % [gen_seed, (layout.get("loot_flat", []) as Array).size(), (layout.get("levels", [{}])[0].get("rooms", []) as Array).size()])
 	if layout.empty():
 		notify("Facility survey failed - try another moon")
 		_clear_world()

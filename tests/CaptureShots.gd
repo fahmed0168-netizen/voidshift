@@ -46,6 +46,18 @@ func _run():
 		for i in range(6):
 			yield(get_tree(), "idle_frame")
 		_save("shot6_monster_close.png")
+	# shot8: the crewmate body the net layer spawns for another player, standing
+	# next to you in the ship.
+	world.facility.root.visible = false
+	world.surface.root.visible = true
+	world.player.teleport(Vector3(-1.4, 0.2, 1.4), Vector3(0, 0, -1))
+	world._spawn_remote(2)
+	if world.net_players.has(2):
+		world.net_players[2].global_transform.origin = Vector3(0.4, 0.0, 0.6)
+		world.net_players[2].rotation.y = -2.2
+	for i in range(8):
+		yield(get_tree(), "idle_frame")
+	_save("shot8_crew.png")
 	world.open_terminal()
 	for i in range(6):
 		yield(get_tree(), "idle_frame")

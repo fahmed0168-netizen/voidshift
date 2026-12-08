@@ -130,6 +130,9 @@ remote func register_name(name_text: String) -> void:
 	if names[id] == "":
 		names[id] = "CREW"
 	rpc("net_roster", names)
+	# Hand the newcomer the run seed straight away; do not make them ask.
+	if is_host:
+		rpc_id(id, "net_seed", host_seed)
 	emit_signal("peer_joined", id, String(names[id]))
 	emit_signal("roster_changed")
 

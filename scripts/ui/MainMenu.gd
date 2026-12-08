@@ -259,6 +259,8 @@ func _on_net_join_result(ok: bool, message: String) -> void:
 		Net.rpc_id(1, "request_seed")
 
 func _on_net_seed(seed_value: int) -> void:
+	if seed_value <= 0:
+		return
 	GameState.start_new_run(seed_value)
 	SceneFlow.goto("res://scenes/World.tscn")
 

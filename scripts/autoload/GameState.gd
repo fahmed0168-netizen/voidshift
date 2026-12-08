@@ -44,7 +44,7 @@ func start_new_run(forced_seed: int = -1) -> void:
 	total_earned = 0
 	total_scrap = 0
 	deaths = 0
-	seed_base = forced_seed if forced_seed >= 0 else int(randi() % 1000000)
+	seed_base = forced_seed if forced_seed > 0 else int(randi() % 1000000)
 	emit_signal("credits_changed")
 	emit_signal("quota_changed")
 	emit_signal("scrap_changed")
