@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.6.0 - the full equipment kit
+## Current build: v1.7.0 - the mimic and the brute
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -27,8 +27,13 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
   - **Watcher** - a sentry. Does not wander; holds a long narrow line of sight
     and walks back to its post when it loses you.
   - **Lurker** - sits in the dark until you are within reach, then does not stop.
+  - **Mimic** - a crate of scrap on the floor that is not scrap. It does not
+    patrol or hunt: it waits until someone walks close enough to pick it up,
+    then the crate is gone and it is standing where the crate was.
+  - **Brute** - slow on patrol, and a straight line of violence once it has
+    seen you: 58 damage a hit, long reach, footsteps you hear two rooms away.
   Moons carry different rosters: Kestrel-9 has a Stalker, Vantor-3 adds
-  Crawlers, Ashgrave runs all four.
+  Crawlers and a Mimic, Ashgrave runs all six.
 - **Facility ambience** - creaks, drips, machinery, distant growls and slamming
   doors placed around you. The loud ones are noises the monsters hear, so a
   clank in the next room can pull something off your trail or toward you.
@@ -71,7 +76,7 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
 ## Download
 
-Grab `voidshift-v1.6.0-windows.zip` from the
+Grab `voidshift-v1.7.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the

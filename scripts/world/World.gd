@@ -32,6 +32,8 @@ const MONSTER_SCRIPTS := {
 	"crawler": "res://scripts/ai/Crawler.gd",
 	"watcher": "res://scripts/ai/Watcher.gd",
 	"lurker": "res://scripts/ai/Lurker.gd",
+	"mimic": "res://scripts/ai/Mimic.gd",
+	"brute": "res://scripts/ai/Brute.gd",
 }
 
 var moon_index = 0

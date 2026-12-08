@@ -18,7 +18,7 @@ const MOONS := [
 		"loot_density": 1.1, "richness": 1.35, "fog": Color(0.07, 0.05, 0.05),
 		"sky": Color(0.05, 0.03, 0.03), "ground": Color(0.17, 0.13, 0.11),
 		"facility": "VANTOR-3 PROCESSING PLANT",
-		"roster": ["stalker", "crawler"],
+		"roster": ["stalker", "crawler", "mimic"],
 	},
 	{
 		"id": "ashgrave", "name": "ASHGRAVE", "risk": "HIGH", "cost": 28,
@@ -26,7 +26,7 @@ const MOONS := [
 		"loot_density": 1.25, "richness": 1.7, "fog": Color(0.05, 0.07, 0.06),
 		"sky": Color(0.02, 0.04, 0.03), "ground": Color(0.10, 0.13, 0.11),
 		"facility": "ASHGRAVE DEEP LABORATORY",
-		"roster": ["crawler", "stalker", "watcher", "lurker"],
+		"roster": ["crawler", "stalker", "watcher", "lurker", "mimic", "brute"],
 	},
 ]
 
