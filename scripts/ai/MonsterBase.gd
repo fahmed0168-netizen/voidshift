@@ -39,22 +39,40 @@ var attack_damage = 32.0
 var attack_windup = 0.45
 var search_seconds = 8.0
 
+# One segment of a body: a box with its own lean, in the skin material.
+func _seg(mat, size: Vector3, pos: Vector3, rot_deg: Vector3) -> MeshInstance:
+	var m = MeshInstance.new()
+	var b = CubeMesh.new()
+	b.size = size
+	m.mesh = b
+	m.translation = pos
+	m.rotation_degrees = rot_deg
+	if mat != null:
+		m.material_override = mat
+	add_child(m)
+	return m
+
 func setup(world_ref, nav_grid, offset: Vector3) -> void:
 	world = world_ref
 	nav = nav_grid
 	nav_offset = offset
 	_detail_pass()
 
+func _find_shape(n) -> CollisionShape:
+	for c in n.get_children():
+		if c is CollisionShape:
+			return c
+		var deeper = _find_shape(c)
+		if deeper != null:
+			return deeper
+	return null
+
 # Procedural surface detail every monster shares: shoulder plates, a chest
 # plate, ribs, a spine ridge, a brow and a jaw, and claws. Proportions come from
 # the monster's own collision shape, so each species keeps its build, and the
 # parts merge into three material chunks instead of costing a node each.
 func _detail_pass() -> void:
-	var cs = null
-	for c in get_children():
-		if c is CollisionShape:
-			cs = c
-			break
+	var cs = _find_shape(self)
 	if cs == null or cs.shape == null:
 		return
 	var half_w := 0.35

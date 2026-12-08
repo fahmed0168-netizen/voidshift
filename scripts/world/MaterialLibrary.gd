@@ -29,8 +29,8 @@ func _init(seed_value: int = 7):
 	mats["scrap_e"] = _flat(Color(0.45, 0.45, 0.48), 0.3, 0.8)
 	mats["monster_skin"] = _flat(Color(0.09, 0.08, 0.08), 0.95, 0.0)
 	mats["monster_eye"] = _emissive(Color(0.9, 0.55, 0.15), 3.0)
-	mats["monster_plate"] = _flat(Color(0.30, 0.28, 0.26), 0.8, 0.2)
-	mats["monster_claw"] = _flat(Color(0.45, 0.42, 0.36), 0.45, 0.3)
+	mats["monster_plate"] = _flat(Color(0.17, 0.16, 0.15), 0.85, 0.15)
+	mats["monster_claw"] = _flat(Color(0.26, 0.24, 0.21), 0.5, 0.25)
 	mats["light_panel"] = _emissive(Color(0.62, 0.66, 0.58), 0.7)
 	mats["screen"] = _emissive(Color(0.25, 0.55, 0.6), 1.1)
 	for k in ["ship_hull", "ship_floor", "ground", "rock"]:

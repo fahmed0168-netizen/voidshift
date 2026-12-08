@@ -70,16 +70,3 @@ func _build_body() -> void:
 	_seg(skin, Vector3(0.17, 0.48, 0.18), Vector3(-0.18, 0.20, -0.02), Vector3(-2, 0, 0))
 	_seg(skin, Vector3(0.22, 0.50, 0.24), Vector3(0.17, 0.62, -0.05), Vector3(4, 0, 0))
 	_seg(skin, Vector3(0.17, 0.46, 0.18), Vector3(0.18, 0.19, -0.01), Vector3(-2, 0, 0))
-
-# One segment of the body: a box with its own lean, in the skin material.
-func _seg(mat, size: Vector3, pos: Vector3, rot_deg: Vector3) -> MeshInstance:
-	var m = MeshInstance.new()
-	var b = CubeMesh.new()
-	b.size = size
-	m.mesh = b
-	m.translation = pos
-	m.rotation_degrees = rot_deg
-	if mat != null:
-		m.material_override = mat
-	add_child(m)
-	return m

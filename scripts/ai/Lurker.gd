@@ -47,6 +47,12 @@ func _pick_patrol_target() -> void:
 	_path_to(home)
 
 func _build_body() -> void:
+	var lib = WorldMaterials.get_library()
+	var skin = null
+	var eye = null
+	if lib != null:
+		skin = lib.mats.get("monster_skin", null)
+		eye = lib.mats.get("monster_eye", null)
 	var shape = CollisionShape.new()
 	var cap = CapsuleShape.new()
 	cap.radius = 0.38
@@ -54,56 +60,28 @@ func _build_body() -> void:
 	shape.shape = cap
 	shape.translation = Vector3(0, 0.95, 0)
 	add_child(shape)
-	var lib = WorldMaterials.get_library()
-	var skin = null
-	var eye = null
-	if lib != null:
-		skin = lib.mats.get("monster_skin", null)
-		eye = lib.mats.get("monster_eye", null)
-	# hunched body
-	var torso = MeshInstance.new()
-	var tb = CubeMesh.new()
-	tb.size = Vector3(0.66, 0.9, 0.5)
-	torso.mesh = tb
-	torso.translation = Vector3(0, 1.0, 0)
-	if skin != null:
-		torso.material_override = skin
-	add_child(torso)
-	var head_mesh = MeshInstance.new()
-	var hs = SphereMesh.new()
-	hs.radius = 0.26
-	hs.height = 0.54
-	head_mesh.mesh = hs
-	head_mesh.translation = Vector3(0, 1.58, -0.1)
-	if skin != null:
-		head_mesh.material_override = skin
-	add_child(head_mesh)
-	for sx in [-0.1, 0.1]:
+	_seg(skin, Vector3(0.72, 0.30, 0.46), Vector3(0, 1.30, -0.06), Vector3(-18, 0, 0))
+	_seg(skin, Vector3(0.60, 0.34, 0.42), Vector3(0, 1.02, -0.14), Vector3(-12, 0, 0))
+	_seg(skin, Vector3(0.50, 0.28, 0.38), Vector3(0, 0.78, -0.18), Vector3(-6, 0, 0))
+	_seg(skin, Vector3(0.32, 0.28, 0.34), Vector3(0, 1.32, -0.42), Vector3(-16, 0, 0))
+	_seg(skin, Vector3(0.26, 0.12, 0.22), Vector3(0, 1.18, -0.56), Vector3(-4, 0, 0))
+	for sx in [-0.10, 0.10]:
 		var e = MeshInstance.new()
 		var es = SphereMesh.new()
-		es.radius = 0.05
-		es.height = 0.1
+		es.radius = 0.045
+		es.height = 0.09
 		e.mesh = es
-		e.translation = Vector3(sx, 1.6, -0.32)
+		e.translation = Vector3(sx, 1.34, -0.58)
 		if eye != null:
 			e.material_override = eye
 		add_child(e)
-	# long arms that reach the floor
-	for sx in [-0.4, 0.4]:
-		var arm = MeshInstance.new()
-		var ab = CubeMesh.new()
-		ab.size = Vector3(0.12, 1.1, 0.12)
-		arm.mesh = ab
-		arm.translation = Vector3(sx, 0.75, 0)
-		if skin != null:
-			arm.material_override = skin
-		add_child(arm)
-	for sx in [-0.16, 0.16]:
-		var leg = MeshInstance.new()
-		var lb = CubeMesh.new()
-		lb.size = Vector3(0.18, 0.6, 0.18)
-		leg.mesh = lb
-		leg.translation = Vector3(sx, 0.3, 0.1)
-		if skin != null:
-			leg.material_override = skin
-		add_child(leg)
+	_seg(skin, Vector3(0.14, 0.60, 0.14), Vector3(-0.40, 1.10, -0.10), Vector3(0, 0, 6))
+	_seg(skin, Vector3(0.16, 0.72, 0.16), Vector3(-0.46, 0.50, -0.14), Vector3(-8, 0, 8))
+	_seg(skin, Vector3(0.18, 0.18, 0.20), Vector3(-0.50, 0.10, -0.18), Vector3(0, 0, 8))
+	_seg(skin, Vector3(0.14, 0.56, 0.14), Vector3(0.42, 1.08, -0.10), Vector3(0, 0, -4))
+	_seg(skin, Vector3(0.16, 0.88, 0.16), Vector3(0.50, 0.40, -0.16), Vector3(-12, 0, -13))
+	_seg(skin, Vector3(0.18, 0.20, 0.20), Vector3(0.56, 0.04, -0.20), Vector3(0, 0, -13))
+	_seg(skin, Vector3(0.20, 0.36, 0.22), Vector3(-0.18, 0.42, 0.02), Vector3(10, 0, 0))
+	_seg(skin, Vector3(0.18, 0.30, 0.20), Vector3(-0.20, 0.12, -0.02), Vector3(-6, 0, 0))
+	_seg(skin, Vector3(0.20, 0.36, 0.22), Vector3(0.18, 0.42, 0.02), Vector3(10, 0, 0))
+	_seg(skin, Vector3(0.18, 0.30, 0.20), Vector3(0.20, 0.12, -0.02), Vector3(-6, 0, 0))
