@@ -101,12 +101,12 @@ func _spawn_remote(pid: int) -> void:
 	add_child(rp)
 	net_players[pid] = rp
 
-func _on_net_state(pid, pos, yaw) -> void:
+func _on_net_state(pid, pos, yaw, crouch = false, held = "") -> void:
 	var key = int(pid)
 	if key == Net.my_id:
 		return
 	if net_players.has(key) and is_instance_valid(net_players[key]):
-		net_players[key].set_target(pos, yaw)
+		net_players[key].set_target(pos, yaw, bool(crouch), String(held))
 	elif Net.active():
 		_spawn_remote(key)
 

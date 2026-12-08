@@ -11,7 +11,7 @@ signal host_result(ok, message)
 signal join_result(ok, message)
 signal public_ip_found(ip)
 signal lan_updated
-signal state_received(id, pos, yaw)
+signal state_received(id, pos, yaw, crouch, held)
 signal scrap_taken(id)
 signal voice_frame(id, data)
 signal seed_received(value)
@@ -149,23 +149,23 @@ remote func net_roster(d: Dictionary) -> void:
 	emit_signal("roster_changed")
 
 # Movement: clients send to the host, the host fans it out to everyone.
-remote func net_state(id: int, pos: Vector3, yaw: float) -> void:
+remote func net_state(id: int, pos: Vector3, yaw: float, crouch: bool, held: String) -> void:
 	if is_host:
 		relayed += 1
-		rpc("net_state", id, pos, yaw)
+		rpc("net_state", id, pos, yaw, crouch, held)
 		# rpc() does not loop back to the server, so apply the crewmate's own
 		# position here as well or the host never sees them move.
-		emit_signal("state_received", id, pos, yaw)
+		emit_signal("state_received", id, pos, yaw, crouch, held)
 	else:
-		emit_signal("state_received", id, pos, yaw)
+		emit_signal("state_received", id, pos, yaw, crouch, held)
 
-func broadcast_state(pos: Vector3, yaw: float) -> void:
+func broadcast_state(pos: Vector3, yaw: float, crouch: bool = false, held: String = "") -> void:
 	if not active() or my_id == 0:
 		return
 	if is_host:
-		rpc_unreliable("net_state", my_id, pos, yaw)
+		rpc_unreliable("net_state", my_id, pos, yaw, crouch, held)
 	else:
-		rpc_unreliable_id(1, "net_state", my_id, pos, yaw)
+		rpc_unreliable_id(1, "net_state", my_id, pos, yaw, crouch, held)
 
 # --- Proximity voice ---------------------------------------------------------
 

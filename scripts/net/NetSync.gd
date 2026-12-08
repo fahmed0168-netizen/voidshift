@@ -15,9 +15,18 @@ func _process(delta):
 	if _acc >= 0.05:
 		_acc = 0.0
 		if not p.dead:
-			Net.broadcast_state(p.global_transform.origin, p.rotation.y)
+			Net.broadcast_state(p.global_transform.origin, p.rotation.y, p.crouching, _held_name(p))
 	if p.dead:
 		_follow_crewmate(delta)
+
+func _held_name(p) -> String:
+	var it = p.held_item
+	if it == null or not is_instance_valid(it):
+		return ""
+	var dn = it.get("display_name")
+	if dn != null:
+		return String(dn)
+	return "held"
 
 func _follow_crewmate(_delta) -> void:
 	var best = null
