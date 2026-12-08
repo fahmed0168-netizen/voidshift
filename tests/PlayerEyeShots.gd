@@ -1,0 +1,52 @@
+extends Node
+# First-person frames: what the player actually sees, flashlight on, standing in
+# and walking into rooms that hold props. The camera is the player's own, so the
+# HUD and the flashlight cone are in frame.
+var world = null
+
+func _ready():
+	world = load("res://scenes/World.tscn").instance()
+	add_child(world)
+	call_deferred("_run")
+
+func _save(name: String):
+	var img = get_viewport().get_texture().get_data()
+	img.flip_y()
+	var err = img.save_png("user://" + name)
+	print("saved ", name, " err=", err)
+
+func _run():
+	yield(get_tree(), "idle_frame")
+	yield(get_tree(), "idle_frame")
+	world.pinned_gen_seed = 20251208
+	world.launch(0)
+	for i in range(8):
+		yield(get_tree(), "idle_frame")
+	world.enter_facility(false)
+	world.player.set_flashlight(true)
+	for i in range(12):
+		yield(get_tree(), "idle_frame")
+	_save("eye_spawn.png")
+	# Walk into three rooms that actually hold loot: stand 4 m off a scrap item
+	# on a different bearing each time, then walk forward the way a player would.
+	for i in range(6):
+		if world.scrap_items.size() <= i:
+			break
+		var item = world.scrap_items[i]
+		var target = item.global_transform.origin
+		var ang = 0.4 + float(i) * 1.7
+		var dir = Vector3(cos(ang), 0, sin(ang)).normalized()
+		var pos = target - dir * 2.6
+		pos.y = world.player.global_transform.origin.y
+		world.player.teleport(pos, dir)
+		for k in range(8):
+			yield(get_tree(), "idle_frame")
+		Input.action_press("move_forward")
+		for k in range(10):
+			yield(get_tree(), "idle_frame")
+		Input.action_release("move_forward")
+		for k in range(6):
+			yield(get_tree(), "idle_frame")
+		_save("eye_room%d.png" % i)
+	print("PLAYER flashlight=", world.player.flashlight_on, " items=", world.scrap_items.size())
+	get_tree().quit(0)
