@@ -256,6 +256,10 @@ func recharge_battery(amount: float) -> void:
 	battery = clamp(battery + amount, 0.0, Consts.FLASHLIGHT_MAX_BATTERY)
 	_low_battery_warned = false
 	emit_signal("battery_changed", battery)
+	# The same charger tops a stun device back up to its two charges.
+	var charges = GameState.equipment_count("stun")
+	if charges >= 1 and charges < 2:
+		GameState.add_equipment("stun", 1)
 
 func _handle_probe(delta):
 	_probe_timer -= delta

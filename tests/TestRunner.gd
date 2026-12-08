@@ -401,6 +401,8 @@ func _test_equipment() -> void:
 	player.try_attack()
 	check(mon.stun_time > 3.5, "the stun device drops a monster 4 m away for 4 s (%.2f s)" % mon.stun_time)
 	check(GameState.equipment_count("stun") == 1, "the stun device spends a charge")
+	player.recharge_battery(10.0)
+	check(GameState.equipment_count("stun") == 2, "the ship charger tops the stun device back up")
 	GameState.use_equipment("stun")
 	GameState.add_equipment("lockpick", 1)
 	var door = load("res://scripts/world/Door.gd").new()
