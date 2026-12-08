@@ -47,6 +47,11 @@ func _run():
 		n += 1
 	for i in range(40):
 		yield(get_tree(), "idle_frame")
+	# Capture at the energy a full battery actually runs at, not the drained
+	# state the harness happens to land in.
+	world.player.flashlight.light_energy = 2.6
+	for i in range(6):
+		yield(get_tree(), "idle_frame")
 	print("flash on? vis=", world.player.flashlight.visible, " energy=", world.player.flashlight.light_energy, " range=", world.player.flashlight.spot_range, " state=", world.player.flashlight_on)
 	_save("scrap_lit.png")
 	world.player.set_flashlight(false)
