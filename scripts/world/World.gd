@@ -149,6 +149,7 @@ func _spawn_player() -> void:
 	player.set_script(load("res://scripts/player/Player.gd"))
 	player.translation = ship.spawn_point
 	add_child(player)
+	player.world = self
 	player.connect("died", self, "_on_player_died")
 	player.connect("noise_made", self, "_on_noise")
 

@@ -19,6 +19,7 @@ var has_last_known = false
 var velocity = Vector3.ZERO
 var attack_cooldown = 0.0
 var think_timer = 0.0
+var stun_time = 0.0
 
 # tuning (overridden by subclasses)
 var move_speed = 2.0
@@ -35,6 +36,16 @@ func setup(world_ref, nav_grid, offset: Vector3) -> void:
 	world = world_ref
 	nav = nav_grid
 	nav_offset = offset
+
+# A shovel or a stun charge puts the monster down for a moment: it forgets where
+# you were and stands still until the timer runs out.
+func stun(seconds: float) -> void:
+	stun_time = max(stun_time, seconds)
+	state_time = 0.0
+	path = []
+	path_index = 0
+	has_last_known = false
+	velocity = Vector3.ZERO
 
 func hear_noise(pos: Vector3, loudness: float) -> void:
 	if not active:
@@ -94,6 +105,10 @@ func _path_to(world_target: Vector3) -> void:
 
 func _physics_process(delta):
 	if not active or world == null or world.player == null:
+		velocity = Vector3.ZERO
+		return
+	if stun_time > 0.0:
+		stun_time = max(0.0, stun_time - delta)
 		velocity = Vector3.ZERO
 		return
 	attack_cooldown = max(0.0, attack_cooldown - delta)

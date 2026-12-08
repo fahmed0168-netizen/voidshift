@@ -30,6 +30,8 @@ var crouching = false
 var sprinting = false
 var dead = false
 var held_item = null
+var world = null
+var attack_cooldown = 0.0
 var surface_type = "concrete"
 var spawn_transform = Transform()
 
@@ -125,6 +127,8 @@ func _unhandled_input(event):
 		drop_held()
 	elif event.is_action_pressed("interact"):
 		do_interact()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == BUTTON_LEFT:
+		try_attack()
 	elif event.is_action_pressed("jump") and is_on_floor() and not crouching:
 		velocity.y = Consts.JUMP_VELOCITY
 		AudioDirector.play_at("step_%s_%d" % [surface_type, randi() % 3 + 1], global_transform.origin, -12.0, 0.9)
@@ -132,6 +136,7 @@ func _unhandled_input(event):
 func _physics_process(delta):
 	if dead:
 		return
+	attack_cooldown = max(0.0, attack_cooldown - delta)
 	_handle_move(delta)
 	_handle_flashlight(delta)
 	_handle_probe(delta)
@@ -304,6 +309,40 @@ func drop_held() -> void:
 	item.drop(dir * Consts.DROP_IMPULSE * clamp(item.mass_kg * 0.4, 0.6, 4.0))
 	AudioDirector.play_at("drop", global_transform.origin, -6.0, rand_range(0.9, 1.1))
 	emit_signal("held_changed", null)
+
+# Left click. A shovel is a short, loud swing that stuns whatever is in front of
+# you; a stun device drops every monster around you but has limited charges.
+func try_attack() -> void:
+	if dead or attack_cooldown > 0.0 or world == null:
+		return
+	if GameState.equipment_count("shovel") > 0:
+		attack_cooldown = 0.8
+		stamina = max(0.0, stamina - 18.0)
+		emit_signal("stamina_changed", stamina)
+		emit_signal("noise_made", global_transform.origin, 1.4)
+		AudioDirector.play_at("clank_1", global_transform.origin, -6.0, 0.85)
+		_strike(2.4, 2.5, 4.0)
+	elif GameState.equipment_count("stun") > 0:
+		if not GameState.use_equipment("stun"):
+			return
+		attack_cooldown = 1.2
+		AudioDirector.play_at("beep", global_transform.origin, -4.0, 0.7)
+		emit_signal("noise_made", global_transform.origin, 0.6)
+		_strike(6.0, 4.0, 0.0)
+
+func _strike(reach: float, stun_seconds: float, knockback: float) -> void:
+	var fwd = -camera.global_transform.basis.z
+	for m in world.monsters:
+		if not is_instance_valid(m):
+			continue
+		var to = m.global_transform.origin - global_transform.origin
+		if to.length() > reach:
+			continue
+		if knockback > 0.0 and fwd.dot(to.normalized()) < 0.35:
+			continue
+		m.stun(stun_seconds)
+		if knockback > 0.0:
+			m.velocity = to.normalized() * knockback
 
 func take_damage(amount: float, from_position: Vector3 = Vector3.ZERO) -> void:
 	if dead:

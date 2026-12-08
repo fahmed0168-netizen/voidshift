@@ -32,6 +32,18 @@ const ITEMS := [
 		"once": true,
 	},
 	{
+		"id": "shovel",
+		"name": "Shovel",
+		"price": 35,
+		"desc": "Left click swings it: stuns a monster in front for 2.5 s. Costs stamina and makes noise.",
+	},
+	{
+		"id": "stun",
+		"name": "Stun Device",
+		"price": 80,
+		"desc": "Left click: stuns every monster within 6 m for 4 s. Two charges, refilled at the ship.",
+	},
+	{
 		"id": "medkit",
 		"name": "Med Kit",
 		"price": 30,

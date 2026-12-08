@@ -379,6 +379,29 @@ func _test_equipment() -> void:
 	check(voice.falloff_db(40.0) <= -60.0, "voice is silent at 40 m without a radio (%.1f dB)" % voice.falloff_db(40.0))
 	voice.radio_boost = true
 	check(abs(voice.playback_db(40.0)) < 0.01, "walkie-talkie plays a 40 m voice at full volume (%.1f dB)" % voice.playback_db(40.0))
+	# Shovel and stun device hit the real monster stun path.
+	var mon = load("res://scripts/ai/MonsterBase.gd").new()
+	holder.add_child(mon)
+	mon.active = false
+	GameState.add_equipment("shovel", 1)
+	player.world = {"monsters": [mon]}
+	player.attack_cooldown = 0.0
+	var st0: float = player.stamina
+	mon.stun_time = 0.0
+	mon.global_transform.origin = player.global_transform.origin + (-player.camera.global_transform.basis.z) * 1.5
+	player.try_attack()
+	check(mon.stun_time > 2.0, "a shovel swing stuns a monster in front (%.2f s)" % mon.stun_time)
+	check(player.stamina < st0, "a shovel swing costs stamina (%.1f -> %.1f)" % [st0, player.stamina])
+	GameState.use_equipment("shovel")
+	GameState.add_equipment("stun", 2)
+	check(GameState.equipment_count("stun") == 2, "the stun device comes with two charges")
+	mon.stun_time = 0.0
+	player.attack_cooldown = 0.0
+	mon.global_transform.origin = player.global_transform.origin + Vector3(4, 0, 0)
+	player.try_attack()
+	check(mon.stun_time > 3.5, "the stun device drops a monster 4 m away for 4 s (%.2f s)" % mon.stun_time)
+	check(GameState.equipment_count("stun") == 1, "the stun device spends a charge")
+	GameState.use_equipment("stun")
 	GameState.use_equipment("armor")
 	check(GameState.equipment_count("armor") == 0, "protective gear can be removed again")
 	holder.queue_free()
