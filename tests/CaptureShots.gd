@@ -11,6 +11,7 @@ func _ready():
 func _run():
 	yield(get_tree(), "idle_frame")
 	yield(get_tree(), "idle_frame")
+	world.pinned_gen_seed = 20251208
 	world.launch(0)
 	for i in range(6):
 		yield(get_tree(), "idle_frame")

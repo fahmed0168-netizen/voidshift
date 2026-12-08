@@ -40,6 +40,9 @@ const MONSTER_SCRIPTS := {
 
 var moon_index = 0
 var last_gen_seed = 0
+# Set before launch() to make a run reproducible: capture and perf harnesses pin
+# this so two frames can be compared pixel for pixel.
+var pinned_gen_seed = 0
 var ambience = null
 var player_inside = true
 var facility_offset = FACILITY_OFFSET
@@ -217,7 +220,7 @@ func launch(index: int) -> void:
 	surface = SurfaceBuilder.new()
 	surface.build(self, materials, moon, self)
 	var generator = FacilityGenerator.new()
-	var gen_seed = _spawn_rng.randi()
+	var gen_seed = pinned_gen_seed if pinned_gen_seed > 0 else _spawn_rng.randi()
 	last_gen_seed = gen_seed
 	var layout = generator.generate(gen_seed, MoonDefs.generator_params(index))
 	print("LAUNCH gen_seed=%d loot_flat=%d rooms=%d" % [gen_seed, (layout.get("loot_flat", []) as Array).size(), (layout.get("levels", [{}])[0].get("rooms", []) as Array).size()])
