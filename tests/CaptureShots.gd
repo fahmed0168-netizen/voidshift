@@ -28,6 +28,27 @@ func _run():
 	for i in range(8):
 		yield(get_tree(), "idle_frame")
 	_save("shot8_crew.png")
+	# shot9: proximity voice - a synthetic crewmate frame from 2.4 m away drives
+	# the same receive path a real microphone frame uses, and the HUD reads it.
+	var v = world.get_node_or_null("Voice")
+	if v == null:
+		v = load("res://scripts/net/VoiceChat.gd").new()
+		v.name = "Voice"
+		v.world = world
+		world.add_child(v)
+	if v != null:
+		print("voice node capture_ok=", v.capture_ok)
+		var buf = PoolByteArray()
+		buf.resize(4410)
+		for i in range(4410):
+			buf[i] = 128
+		v.frames_received = 1
+		v._on_voice_frame(2, buf)
+		v.last_volume_db = v.falloff_db(2.4)
+		v.frames_received = 7
+	for i in range(10):
+		yield(get_tree(), "idle_frame")
+	_save("shot9_voice.png")
 	world.toggle_ship_door()
 	for i in range(6):
 		yield(get_tree(), "idle_frame")

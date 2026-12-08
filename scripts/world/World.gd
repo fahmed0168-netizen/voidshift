@@ -69,6 +69,10 @@ func _setup_net() -> void:
 	Net.connect("state_received", self, "_on_net_state")
 	Net.connect("roster_changed", self, "_on_net_roster")
 	Net.connect("scrap_taken", self, "net_remove_scrap")
+	var voice = load("res://scripts/net/VoiceChat.gd").new()
+	voice.name = "Voice"
+	voice.world = self
+	add_child(voice)
 	_net_sync = load("res://scripts/net/NetSync.gd").new()
 	_net_sync.name = "NetSync"
 	_net_sync.world = self

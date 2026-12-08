@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.4.0 - shared loot
+## Current build: v1.5.0 - proximity voice
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -49,6 +49,12 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
   joining crew member so everyone lands on the same facility.
 - **Shared loot** - every machine builds the same facility from the host's
   run seed, and when one salvager takes an item the whole crew loses it.
+- **Proximity voice** - hold **V** to talk. The microphone is captured on its
+  own bus, chopped into 100 ms frames and sent unreliably to the crew (the host
+  relays). Playback volume follows the distance between you and the speaker:
+  full volume within 1.5 m, fading to silence at 22 m. The HUD shows whether the
+  mic is live, whether anyone is in range, and the level of the loudest crewmate
+  frame heard.
 - **Shared ship hold** - the host owns the hold. A salvager who stows scrap on
   their own machine asks the host, the host records it and every crew member's
   terminal shows the same hold, the same weight and the same value. Selling is
@@ -56,7 +62,7 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
 ## Download
 
-Grab `voidshift-v1.0.0-windows.zip` from the
+Grab `voidshift-v1.5.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the
@@ -76,6 +82,7 @@ install.
 | Jump | Space |
 | Interact / pick up | E |
 | Drop held item | Q |
+| Talk (hold) | V |
 | Flashlight | F |
 | Scan | Tab |
 | Pause / settings | Esc |

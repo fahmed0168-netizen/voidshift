@@ -19,6 +19,8 @@ var moon_label: Label
 var prompt_label: Label
 var held_label: Label
 var fps_label: Label
+var voice_label: Label
+var _voice_t := 0.0
 var notice_box: VBoxContainer
 var vignette: ColorRect
 var world = null
@@ -103,6 +105,10 @@ func _build() -> void:
 	fps_label.align = Label.ALIGN_RIGHT
 	root.add_child(fps_label)
 
+	voice_label = UIKit.label("VOICE  OFFLINE", 15, UIKit.TEXT_DIM, true)
+	voice_label.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 22)
+	root.add_child(voice_label)
+
 	notice_box = VBoxContainer.new()
 	notice_box.set_anchors_and_margins_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 0)
 	notice_box.rect_position = Vector2(-220, 90)
@@ -144,6 +150,30 @@ func _refresh_economy() -> void:
 	quota_label.text = "QUOTA %d / %d" % [GameState.sold_this_cycle, GameState.quota]
 	credits_label.text = "CREDITS %d" % GameState.credits
 	days_label.text = "DAYS LEFT %d" % GameState.days_left
+
+# Voice status: mic state plus the level of the loudest crewmate frame heard
+# in the last moment, so a player can tell a dead mic from a quiet crewmate.
+func _process(delta: float) -> void:
+	_voice_t += delta
+	if _voice_t < 0.2:
+		return
+	_voice_t = 0.0
+	if voice_label == null or world == null:
+		return
+	var v = world.get_node_or_null("Voice")
+	if v == null:
+		voice_label.text = "VOICE  OFFLINE"
+		return
+	if not v.capture_ok:
+		voice_label.text = "VOICE  NO MIC"
+		voice_label.add_color_override("font_color", UIKit.TEXT_DIM)
+		return
+	if v.frames_received > 0:
+		voice_label.text = "VOICE  MIC LIVE  HEARD %.1f dB" % v.last_volume_db
+		voice_label.add_color_override("font_color", UIKit.ACCENT)
+	else:
+		voice_label.text = "VOICE  MIC LIVE  HOLD V TO TALK"
+		voice_label.add_color_override("font_color", UIKit.TEXT_DIM)
 
 func set_location(text: String) -> void:
 	location_label.text = text

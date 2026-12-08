@@ -19,6 +19,7 @@ func _run():
 	yield(get_tree(), "idle_frame")
 	yield(get_tree(), "idle_frame")
 	Net.connect("state_received", self, "_on_state")
+	Net.connect("voice_frame", self, "_on_voice")
 	if mode == "host":
 		Net.player_name = "HOST"
 		Net.host_seed = 4242
@@ -31,7 +32,7 @@ func _run():
 		print("CLIENT dialling 127.0.0.1:47899")
 	# Wait until both peers are in the roster (or give up after ~15 s).
 	var waited = 0
-	while Net.names.size() < 2 and waited < 300:
+	while Net.names.size() < 2 and waited < 900:
 		yield(get_tree(), "idle_frame")
 		waited += 1
 	print("%s ROSTER names=%s my_id=%d waited_frames=%d" % [mode.to_upper(), String(Net.names), Net.my_id, waited])
@@ -40,7 +41,7 @@ func _run():
 		# both machines generate the same facility and the same loot.
 		Net.rpc_id(1, "request_seed")
 		var waited_seed = 0
-		while Net.host_seed <= 0 and waited_seed < 200:
+		while Net.host_seed <= 0 and waited_seed < 400:
 			yield(get_tree(), "idle_frame")
 			waited_seed += 1
 		print("CLIENT host_seed=%d waited_seed=%d" % [Net.host_seed, waited_seed])
@@ -48,10 +49,10 @@ func _run():
 		print("CLIENT seed=", GameState.seed_base)
 	world = load("res://scenes/World.tscn").instance()
 	add_child(world)
-	for i in range(10):
+	for i in range(4):
 		yield(get_tree(), "idle_frame")
 	world.launch(0)
-	for i in range(15):
+	for i in range(6):
 		yield(get_tree(), "idle_frame")
 	print("%s LOOT before=%d" % [mode.to_upper(), world.scrap_items.size()])
 	if mode == "host" and world.scrap_items.size() > 0:
@@ -61,7 +62,7 @@ func _run():
 	# Barrier: both sides settle at 18 once each crew member's removal has
 	# reached the other machine.
 	var settle = 0
-	while world.scrap_items.size() > 18 and settle < 150:
+	while world.scrap_items.size() > 18 and settle < 40:
 		yield(get_tree(), "idle_frame")
 		settle += 1
 	print("%s LOOT after=%d settle=%d" % [mode.to_upper(), world.scrap_items.size(), settle])
@@ -69,14 +70,37 @@ func _run():
 	for i in range(20):
 		p.global_transform.origin = p.global_transform.origin + Vector3(0.02, 0, 0)
 		yield(get_tree(), "idle_frame")
+	# Voice: the client sends synthetic 100 ms frames; the host should receive
+	# and relay every one of them. No microphone is involved.
+	if mode == "client":
+		var frame = PoolByteArray()
+		frame.resize(4410)
+		for i in range(10):
+			Net.send_voice(frame)
+			for k in range(3):
+				yield(get_tree(), "idle_frame")
+	for i in range(15):
+		yield(get_tree(), "idle_frame")
+	var voice = world.get_node_or_null("Voice")
+	print("%s VOICE sent=%d recv=%d falloff@1=%.1f falloff@5=%.1f falloff@12=%.1f falloff@30=%.1f" % [
+		mode.to_upper(), voice.frames_sent if voice != null else -1, voice_recv,
+		voice.falloff_db(1.0) if voice != null else 0.0,
+		voice.falloff_db(5.0) if voice != null else 0.0,
+		voice.falloff_db(12.0) if voice != null else 0.0,
+		voice.falloff_db(30.0) if voice != null else 0.0])
 	if mode == "client":
 		for i in range(3):
 			GameState.deposit_scrap({"id": "scrap_test", "name": "TEST LUMP", "value": 10, "weight": 1.0})
-	for i in range(20):
+	for i in range(10):
 		yield(get_tree(), "idle_frame")
 	print("%s HOLD items=%d value=%d" % [mode.to_upper(), GameState.ship_scrap.size(), GameState.ship_value()])
 	print("%s RESULT remotes=%d states_received=%d relayed=%d net_active=%s" % [mode.to_upper(), world.net_players.size(), states, Net.relayed, String(Net.active())])
 	get_tree().quit(0)
+
+var voice_recv = 0
+
+func _on_voice(id, data):
+	voice_recv += 1
 
 func _on_state(id, pos, yaw):
 	states += 1

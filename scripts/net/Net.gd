@@ -13,6 +13,7 @@ signal public_ip_found(ip)
 signal lan_updated
 signal state_received(id, pos, yaw)
 signal scrap_taken(id)
+signal voice_frame(id, data)
 signal seed_received(value)
 
 const GAME_PORT := 47811
@@ -165,6 +166,21 @@ func broadcast_state(pos: Vector3, yaw: float) -> void:
 		rpc_unreliable("net_state", my_id, pos, yaw)
 	else:
 		rpc_unreliable_id(1, "net_state", my_id, pos, yaw)
+
+# --- Proximity voice ---------------------------------------------------------
+
+func send_voice(data: PoolByteArray) -> void:
+	if not active() or my_id == 0 or data.size() == 0:
+		return
+	if is_host:
+		rpc_unreliable("net_voice", my_id, data)
+	else:
+		rpc_unreliable_id(1, "net_voice", my_id, data)
+
+remote func net_voice(id: int, data: PoolByteArray) -> void:
+	if is_host:
+		rpc_unreliable("net_voice", id, data)
+	emit_signal("voice_frame", id, data)
 
 # --- Shared loot --------------------------------------------------------------
 
