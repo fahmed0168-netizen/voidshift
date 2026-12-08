@@ -8,12 +8,12 @@ var mats = {}
 func _init(seed_value: int = 7):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = seed_value
-	mats["floor"] = _noise_mat(0.95, 3.4, Color(0.52, 0.52, 0.54), Color(0.30, 0.30, 0.32), rng, 0.05)
-	mats["wall"] = _wall_mat(0.9, 1.1, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng)
+	mats["floor"] = _blotch_mat(0.95, 3.4, Color(0.52, 0.52, 0.54), Color(0.30, 0.30, 0.32), rng, 0.05, 26.0, 6.0)
+	mats["wall"] = _blotch_mat(0.9, 1.1, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng)
 	# Two tonal variants, so neighbouring panels are not the same shade.
-	mats["wall_b"] = _wall_mat(0.9, 1.1, Color(0.48, 0.47, 0.43), Color(0.26, 0.25, 0.23), rng)
-	mats["wall_c"] = _wall_mat(0.9, 1.1, Color(0.62, 0.61, 0.56), Color(0.38, 0.37, 0.34), rng)
-	mats["ceiling"] = _noise_mat(1.0, 2.2, Color(0.40, 0.40, 0.42), Color(0.22, 0.22, 0.24), rng, 0.0)
+	mats["wall_b"] = _blotch_mat(0.9, 1.1, Color(0.48, 0.47, 0.43), Color(0.26, 0.25, 0.23), rng)
+	mats["wall_c"] = _blotch_mat(0.9, 1.1, Color(0.62, 0.61, 0.56), Color(0.38, 0.37, 0.34), rng)
+	mats["ceiling"] = _blotch_mat(1.0, 2.2, Color(0.40, 0.40, 0.42), Color(0.22, 0.22, 0.24), rng, 0.0, 30.0, 7.0)
 	mats["rust"] = _noise_mat(0.85, 3.0, Color(0.55, 0.33, 0.20), Color(0.28, 0.16, 0.10), rng, 0.1)
 	mats["metal"] = _noise_mat(0.35, 4.0, Color(0.62, 0.64, 0.66), Color(0.38, 0.39, 0.42), rng, 0.15)
 	mats["trim"] = _noise_mat(0.8, 3.2, Color(0.19, 0.20, 0.21), Color(0.10, 0.10, 0.11), rng, 0.0)
@@ -91,16 +91,16 @@ func _noise_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, r
 # Walls: one slow noise for big blotches plus a gentle second pass, with the
 # contrast compressed into 0.62-1.0 of the base tone. Full-range noise at wall
 # uv scale reads as speckled static up close, which looks noisy, not dirty.
-func _wall_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, rng: RandomNumberGenerator) -> SpatialMaterial:
+func _blotch_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, rng: RandomNumberGenerator, metallic: float = 0.0, period: float = 34.0, grain_period: float = 8.0) -> SpatialMaterial:
 	var blotch = OpenSimplexNoise.new()
 	blotch.seed = int(rng.randi_range(1, 100000))
 	blotch.octaves = 2
-	blotch.period = 34.0
+	blotch.period = period
 	blotch.persistence = 0.35
 	var grain = OpenSimplexNoise.new()
 	grain.seed = int(rng.randi_range(1, 100000))
 	grain.octaves = 1
-	grain.period = 8.0
+	grain.period = grain_period
 	grain.persistence = 0.2
 	var mid: Color = bright.linear_interpolate(dark, 0.45)
 	var img = Image.new()
@@ -120,6 +120,6 @@ func _wall_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, rn
 	m.albedo_color = Color(1, 1, 1)
 	m.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
 	m.roughness = roughness
-	m.metallic = 0.0
+	m.metallic = metallic
 	m.metallic_specular = 0.35
 	return m

@@ -48,6 +48,18 @@ func _run():
 		for k in range(6):
 			yield(get_tree(), "idle_frame")
 		_save("fix_w%d.png" % i)
+	# Floor and ceiling at arm's length: same camera, just pitched.
+	world.player.head.rotation.x = -0.85
+	for k in range(8):
+		yield(get_tree(), "idle_frame")
+	_save("fix_floor.png")
+	world.player.head.rotation.x = 0.72
+	for k in range(8):
+		yield(get_tree(), "idle_frame")
+	_save("fix_ceil.png")
+	world.player.head.rotation.x = 0.0
+	for k in range(4):
+		yield(get_tree(), "idle_frame")
 	# Held item view: same kind of spot, item in hand, flashlight on.
 	if world.scrap_items.size() > 0:
 		var it = world.scrap_items[0]
