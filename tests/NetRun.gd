@@ -22,8 +22,9 @@ func _run():
 	if mode == "host":
 		Net.player_name = "HOST"
 		Net.host_seed = 4242
+		GameState.start_new_run(4242)
 		Net.host_game(47899)
-		print("HOST listening on 47899")
+		print("HOST listening on 47899 seed=", GameState.seed_base)
 	else:
 		Net.player_name = "CLIENT"
 		Net.join_game("127.0.0.1", 47899)
@@ -34,6 +35,16 @@ func _run():
 		yield(get_tree(), "idle_frame")
 		waited += 1
 	print("%s ROSTER names=%s my_id=%d waited_frames=%d" % [mode.to_upper(), String(Net.names), Net.my_id, waited])
+	if mode != "host":
+		# Same handshake the co-op menu does: ask the host for its run seed so
+		# both machines generate the same facility and the same loot.
+		Net.rpc_id(1, "request_seed")
+		var waited_seed = 0
+		while Net.host_seed == 0 and waited_seed < 400:
+			yield(get_tree(), "idle_frame")
+			waited_seed += 1
+		GameState.start_new_run(Net.host_seed)
+		print("CLIENT seed=", GameState.seed_base)
 	world = load("res://scenes/World.tscn").instance()
 	add_child(world)
 	for i in range(20):
