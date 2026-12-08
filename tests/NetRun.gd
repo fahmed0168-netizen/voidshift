@@ -8,11 +8,23 @@ extends Node
 var world = null
 var states = 0
 var mode = "host"
+var idx = 0
+var peers = 2
+
+func is_client():
+	return mode != "host"
+
+func tag():
+	return "HOST" if mode == "host" else "CLIENT%d" % idx
 
 func _ready():
 	for a in OS.get_cmdline_args():
 		if a.begins_with("mode="):
 			mode = a.substr(5)
+		elif a.begins_with("idx="):
+			idx = int(a.substr(4))
+		elif a.begins_with("peers="):
+			peers = int(a.substr(6))
 	call_deferred("_run")
 
 func _run():
@@ -27,16 +39,16 @@ func _run():
 		Net.host_game(47899)
 		print("HOST listening on 47899 seed=", GameState.seed_base)
 	else:
-		Net.player_name = "CLIENT"
+		Net.player_name = "P" + str(idx)
 		Net.join_game("127.0.0.1", 47899)
-		print("CLIENT dialling 127.0.0.1:47899")
+		print("%s dialling 127.0.0.1:47899 as %s" % [tag(), Net.player_name])
 	# Wait until both peers are in the roster (or give up after ~15 s).
 	var waited = 0
-	while Net.names.size() < 2 and waited < 900:
+	while Net.names.size() < peers and waited < 900:
 		yield(get_tree(), "idle_frame")
 		waited += 1
-	print("%s ROSTER names=%s my_id=%d waited_frames=%d" % [mode.to_upper(), String(Net.names), Net.my_id, waited])
-	if mode != "host":
+	print("%s ROSTER names=%s my_id=%d waited_frames=%d" % [tag(), String(Net.names), Net.my_id, waited])
+	if is_client():
 		# Same handshake the co-op menu does: ask the host for its run seed so
 		# both machines generate the same facility and the same loot.
 		Net.rpc_id(1, "request_seed")
@@ -56,32 +68,32 @@ func _run():
 		yield(get_tree(), "idle_frame")
 	# Pose the client inside the window where both peers are exchanging state, so
 	# the host can prove crouch and the carried item cross the wire.
-	if mode == "client" and world.player != null:
+	if is_client() and world.player != null:
 		# Hold the crouch action down the way a player would, so the flag the net
 		# layer sends comes from the real input path and stays on.
 		Input.action_press("crouch")
 		if world.scrap_items.size() > 0:
 			world.player.pick_up(world.scrap_items[0])
 		print("CLIENT POSE crouching=", world.player.crouching, " held=", world.player.held_item != null)
-	print("%s LOOT before=%d" % [mode.to_upper(), world.scrap_items.size()])
-	if mode == "host" and world.scrap_items.size() > 0:
+	var loot_before = world.scrap_items.size()
+	print("%s LOOT before=%d" % [tag(), loot_before])
+	if world.scrap_items.size() > 0:
 		world.on_scrap_taken(world.scrap_items[0])
-	elif mode == "client" and world.scrap_items.size() > 1:
-		world.on_scrap_taken(world.scrap_items[1])
 	# Barrier: both sides settle at 18 once each crew member's removal has
 	# reached the other machine.
+	var loot_target = max(0, loot_before - peers)
 	var settle = 0
-	while world.scrap_items.size() > 18 and settle < 40:
+	while world.scrap_items.size() > loot_target and settle < 40:
 		yield(get_tree(), "idle_frame")
 		settle += 1
-	print("%s LOOT after=%d settle=%d" % [mode.to_upper(), world.scrap_items.size(), settle])
+	print("%s LOOT after=%d settle=%d" % [tag(), world.scrap_items.size(), settle])
 	var p = world.player
 	for i in range(20):
 		p.global_transform.origin = p.global_transform.origin + Vector3(0.02, 0, 0)
 		yield(get_tree(), "idle_frame")
 	# Voice: the client sends synthetic 100 ms frames; the host should receive
 	# and relay every one of them. No microphone is involved.
-	if mode == "client":
+	if is_client():
 		var frame = PoolByteArray()
 		frame.resize(4410)
 		for i in range(10):
@@ -92,18 +104,18 @@ func _run():
 		yield(get_tree(), "idle_frame")
 	var voice = world.get_node_or_null("Voice")
 	print("%s VOICE sent=%d recv=%d falloff@1=%.1f falloff@5=%.1f falloff@12=%.1f falloff@30=%.1f" % [
-		mode.to_upper(), voice.frames_sent if voice != null else -1, voice_recv,
+		tag(), voice.frames_sent if voice != null else -1, voice_recv,
 		voice.falloff_db(1.0) if voice != null else 0.0,
 		voice.falloff_db(5.0) if voice != null else 0.0,
 		voice.falloff_db(12.0) if voice != null else 0.0,
 		voice.falloff_db(30.0) if voice != null else 0.0])
-	if mode == "client":
+	if is_client():
 		for i in range(3):
 			GameState.deposit_scrap({"id": "scrap_test", "name": "TEST LUMP", "value": 10, "weight": 1.0})
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
-	print("%s HOLD items=%d value=%d" % [mode.to_upper(), GameState.ship_scrap.size(), GameState.ship_value()])
-	print("%s RESULT remotes=%d states_received=%d relayed=%d net_active=%s crouch_seen=%d held_seen=%d held_names=%s" % [mode.to_upper(), world.net_players.size(), states, Net.relayed, String(Net.active()), crouch_seen, held_seen, String(held_names.keys())])
+	print("%s HOLD items=%d value=%d" % [tag(), GameState.ship_scrap.size(), GameState.ship_value()])
+	print("%s RESULT remotes=%d states_received=%d relayed=%d net_active=%s crouch_seen=%d held_seen=%d held_names=%s" % [tag(), world.net_players.size(), states, Net.relayed, String(Net.active()), crouch_seen, held_seen, String(held_names.keys())])
 	get_tree().quit(0)
 
 var voice_recv = 0
