@@ -1,0 +1,113 @@
+extends Reference
+
+const Interactable = preload("res://scripts/world/Interactable.gd")
+const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
+const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
+# The ship: the safe area, the lobby and the place every run starts.
+# Built in code so the whole thing is one draw-call-friendly batch plus a few
+# interactive fixtures.
+class_name ShipBuilder
+
+const W := 9.0      # interior width  (x)
+const D := 5.4      # interior depth  (z)
+const H := 2.9      # interior height
+
+var root: Spatial
+var spawn_point = Vector3.ZERO
+var door_position = Vector3.ZERO
+var terminal_position = Vector3.ZERO
+var storage_position = Vector3.ZERO
+var charger_position = Vector3.ZERO
+var monitor_position = Vector3.ZERO
+var monitor_screen: MeshInstance
+var world_ref = null
+
+func build(parent: Node, materials: MaterialLibrary, world) -> void:
+	world_ref = world
+	root = Spatial.new()
+	root.name = "Ship"
+	parent.add_child(root)
+	var mb = MeshBuilder.new()
+	var hx = W * 0.5
+	var hz = D * 0.5
+	mb.add_box(Vector3(0, -0.12, 0), Vector3(W, 0.24, D), "ship_floor", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(0, H + 0.1, 0), Vector3(W, 0.2, D), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(-hx, H * 0.5, 0), Vector3(0.22, H, D), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(hx, H * 0.5, 0), Vector3(0.22, H, D), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(0, H * 0.5, -hz), Vector3(W, H, 0.22), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	var gap = 1.6
+	var side = (W - gap) * 0.5
+	mb.add_box(Vector3(-(gap * 0.5 + side * 0.5), H * 0.5, hz), Vector3(side, H, 0.22), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(gap * 0.5 + side * 0.5, H * 0.5, hz), Vector3(side, H, 0.22), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(0, H - 0.35, hz), Vector3(gap, 0.7, 0.22), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(0, H + 0.35, 0), Vector3(W + 1.6, 0.3, D + 1.4), "ship_hull", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.add_box(Vector3(-hx - 0.55, H * 0.45, 0), Vector3(0.5, H * 0.9, D + 1.2), "ship_hull", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.add_box(Vector3(hx + 0.55, H * 0.45, 0), Vector3(0.5, H * 0.9, D + 1.2), "ship_hull", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.add_box(Vector3(0, H * 0.45, -hz - 0.6), Vector3(W + 1.0, H * 0.9, 0.5), "ship_hull", 1.0, MeshBuilder.ALL_FACES, false)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			mb.add_box(Vector3(sx * (hx - 0.6), -0.55, sz * (hz - 0.5)), Vector3(0.3, 1.0, 0.3), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.add_box(Vector3(0, -0.35, hz + 1.0), Vector3(gap, 0.18, 2.0), "metal", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(-3.0, 0.45, -1.6), Vector3(2.2, 0.9, 0.9), "metal", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(3.1, 0.6, -1.7), Vector3(2.0, 1.2, 1.2), "rust", 1.0, MeshBuilder.ALL_FACES, true)
+	mb.add_box(Vector3(4.1, 0.9, 0.6), Vector3(0.5, 1.8, 0.8), "metal", 1.0, MeshBuilder.ALL_FACES, true)
+	for x in [-2.4, 0.0, 2.4]:
+		mb.add_box(Vector3(x, H - 0.02, 0), Vector3(1.6, 0.06, 0.6), "light_panel", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.commit(root, materials.mats)
+	mb.commit_collision(root)
+	var screen = MeshInstance.new()
+	var quad = QuadMesh.new()
+	quad.size = Vector2(1.5, 0.85)
+	screen.mesh = quad
+	screen.material_override = materials.mats["screen"]
+	screen.translation = Vector3(-3.0, 1.35, -1.15)
+	screen.rotation_degrees = Vector3(-12, 0, 0)
+	root.add_child(screen)
+	monitor_screen = screen
+	var monitor = MeshInstance.new()
+	var quad2 = QuadMesh.new()
+	quad2.size = Vector2(1.7, 0.95)
+	monitor.mesh = quad2
+	monitor.material_override = materials.mats["screen"]
+	monitor.translation = Vector3(-4.3, 1.7, 0.4)
+	monitor.rotation_degrees = Vector3(0, 90, 0)
+	root.add_child(monitor)
+	var lamp = OmniLight.new()
+	lamp.translation = Vector3(0, H - 0.4, 0)
+	lamp.omni_range = 9.0
+	lamp.light_energy = 1.35
+	lamp.light_color = Color(1.0, 0.93, 0.82)
+	lamp.shadow_enabled = Settings.shadow_enabled()
+	root.add_child(lamp)
+	var lamp2 = OmniLight.new()
+	lamp2.translation = Vector3(-3.0, 1.9, -1.4)
+	lamp2.omni_range = 4.5
+	lamp2.light_energy = 0.7
+	lamp2.light_color = Color(0.45, 0.85, 0.95)
+	lamp2.shadow_enabled = false
+	root.add_child(lamp2)
+	spawn_point = Vector3(0, 0.2, 0.6)
+	terminal_position = Vector3(-3.0, 1.0, -1.0)
+	storage_position = Vector3(3.1, 1.0, -1.0)
+	charger_position = Vector3(3.9, 1.0, 0.6)
+	door_position = Vector3(0, 1.0, hz + 0.2)
+	_add_fixtures()
+
+func _add_fixtures() -> void:
+	var terminal = _make_interactable("ShipTerminal", terminal_position, Vector3(1.6, 1.2, 1.4), "res://scripts/systems/ShipTerminal.gd")
+	terminal.world_ref = world_ref
+	var storage = _make_interactable("ShipStorage", storage_position, Vector3(2.0, 1.6, 1.6), "res://scripts/systems/ShipStorage.gd")
+	storage.world_ref = world_ref
+	var charger = _make_interactable("ShipCharger", charger_position, Vector3(1.0, 1.8, 1.2), "res://scripts/systems/ShipCharger.gd")
+	charger.world_ref = world_ref
+	var door = _make_interactable("ShipDoor", door_position, Vector3(1.8, 2.2, 0.8), "res://scripts/systems/ShipDoor.gd")
+	door.world_ref = world_ref
+
+func _make_interactable(node_name: String, pos: Vector3, size: Vector3, script_path: String) -> Spatial:
+	var node = Spatial.new()
+	node.name = node_name
+	node.translation = pos
+	node.set_script(load(script_path))
+	root.add_child(node)
+	Interactable.attach(node, size)
+	return node

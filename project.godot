@@ -1,0 +1,138 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=4
+
+_global_script_classes=[ {
+"base": "Reference",
+"class": "EquipmentDefs",
+"language": "GDScript",
+"path": "res://scripts/systems/EquipmentDefs.gd"
+}, {
+"base": "Reference",
+"class": "FacilityBuilder",
+"language": "GDScript",
+"path": "res://scripts/world/FacilityBuilder.gd"
+}, {
+"base": "Reference",
+"class": "FacilityGenerator",
+"language": "GDScript",
+"path": "res://scripts/world/FacilityGenerator.gd"
+}, {
+"base": "Reference",
+"class": "Interactable",
+"language": "GDScript",
+"path": "res://scripts/world/Interactable.gd"
+}, {
+"base": "Reference",
+"class": "MaterialLibrary",
+"language": "GDScript",
+"path": "res://scripts/world/MaterialLibrary.gd"
+}, {
+"base": "Reference",
+"class": "MeshBuilder",
+"language": "GDScript",
+"path": "res://scripts/world/MeshBuilder.gd"
+}, {
+"base": "Reference",
+"class": "MoonDefs",
+"language": "GDScript",
+"path": "res://scripts/world/MoonDefs.gd"
+}, {
+"base": "Reference",
+"class": "NavGrid",
+"language": "GDScript",
+"path": "res://scripts/world/NavGrid.gd"
+}, {
+"base": "Reference",
+"class": "Rng",
+"language": "GDScript",
+"path": "res://scripts/core/Rng.gd"
+}, {
+"base": "Reference",
+"class": "ScrapDatabase",
+"language": "GDScript",
+"path": "res://scripts/items/ScrapDatabase.gd"
+}, {
+"base": "Reference",
+"class": "ShipBuilder",
+"language": "GDScript",
+"path": "res://scripts/world/ShipBuilder.gd"
+}, {
+"base": "Reference",
+"class": "SurfaceBuilder",
+"language": "GDScript",
+"path": "res://scripts/world/SurfaceBuilder.gd"
+}, {
+"base": "Reference",
+"class": "UIKit",
+"language": "GDScript",
+"path": "res://scripts/ui/UIKit.gd"
+} ]
+_global_script_class_icons={
+"EquipmentDefs": "",
+"FacilityBuilder": "",
+"FacilityGenerator": "",
+"Interactable": "",
+"MaterialLibrary": "",
+"MeshBuilder": "",
+"MoonDefs": "",
+"NavGrid": "",
+"Rng": "",
+"ScrapDatabase": "",
+"ShipBuilder": "",
+"SurfaceBuilder": "",
+"UIKit": ""
+}
+
+[application]
+
+config/name="VOIDSHIFT"
+run/main_scene="res://scenes/MainMenu.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="voidshift"
+
+[autoload]
+
+Consts="*res://scripts/core/Consts.gd"
+Settings="*res://scripts/autoload/Settings.gd"
+GameState="*res://scripts/autoload/GameState.gd"
+AudioDirector="*res://scripts/autoload/AudioDirector.gd"
+SceneFlow="*res://scripts/autoload/SceneFlow.gd"
+WorldMaterials="*res://scripts/autoload/WorldMaterials.gd"
+
+[display]
+
+window/size/width=1280
+window/size/height=720
+window/size/test_width=1280
+window/size/test_height=720
+
+[layer_names]
+
+3d_render/layer_1="world"
+3d_render/layer_2="player"
+3d_render/layer_3="items"
+3d_render/layer_4="monsters"
+3d_physics/layer_1="world"
+3d_physics/layer_2="player"
+3d_physics/layer_3="items"
+3d_physics/layer_4="monsters"
+3d_physics/layer_5="interact"
+
+[physics]
+
+common/enable_pause_aware_picking=true
+
+[rendering]
+
+quality/driver/driver_name="GLES2"
+quality/directional_shadow/size=1024
+quality/shadows/filter_mode=0
+environment/default_clear_color=Color( 0.02, 0.025, 0.03, 1 )
+environment/default_environment="res://default_env.tres"

@@ -1,0 +1,268 @@
+extends Reference
+
+const Interactable = preload("res://scripts/world/Interactable.gd")
+const NavGrid = preload("res://scripts/world/NavGrid.gd")
+const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
+const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
+const FacilityGenerator = preload("res://scripts/world/FacilityGenerator.gd")
+# Turns a FacilityGenerator layout into walkable geometry, doors, lights and
+# spawn points. Geometry is batched per material and one trimesh collider per
+# level keeps the physics cost flat.
+class_name FacilityBuilder
+
+signal exit_used(via_fire_exit)
+
+const FLOOR_THICK := 0.22
+const DOOR_H := 2.25
+
+var layout: Dictionary
+var nav: NavGrid
+var mats: MaterialLibrary
+var root: Spatial
+var doors = []
+var door_by_cell = {}
+var loot_points = []
+var monster_points = []
+var entrance_world = Vector3.ZERO
+var exit_world = Vector3.ZERO
+var room_centres = []
+var triangles = 0
+
+func build(parent: Node, layout_data: Dictionary, materials: MaterialLibrary) -> void:
+	layout = layout_data
+	mats = materials
+	root = Spatial.new()
+	root.name = "Facility"
+	parent.add_child(root)
+	nav = NavGrid.new()
+	nav.build(layout)
+	for level_data in layout["levels"]:
+		_build_level(level_data)
+	_build_stairs()
+	_build_doors()
+	_build_lights()
+	_collect_points()
+
+func _build_level(level_data: Dictionary) -> void:
+	var index: int = int(level_data["index"])
+	var cells: Dictionary = level_data["cells"]
+	var y: float = nav.level_y(index)
+	var mb = MeshBuilder.new()
+	for cell in cells.keys():
+		var type: int = int(cells[cell])
+		if type == FacilityGenerator.Cell.SOLID:
+			continue
+		var cx: float = cell.x * Consts.CELL + Consts.CELL * 0.5
+		var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
+		var is_stair = type == FacilityGenerator.Cell.STAIR
+		if not is_stair:
+			mb.add_box(Vector3(cx, y - FLOOR_THICK * 0.5, cz), Vector3(Consts.CELL, FLOOR_THICK, Consts.CELL), "floor", 1.0, MeshBuilder.ALL_FACES, true)
+			mb.add_box(Vector3(cx, y + Consts.WALL_H + 0.1, cz), Vector3(Consts.CELL, 0.2, Consts.CELL), "ceiling", 1.0, MeshBuilder.ALL_FACES, true)
+		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var n: Vector2 = cell + d
+			if cells.has(n) and int(cells[n]) != FacilityGenerator.Cell.SOLID:
+				continue
+			var centre = Vector3(cx + d.x * Consts.CELL * 0.5, y + Consts.WALL_H * 0.5, cz + d.y * Consts.CELL * 0.5)
+			var size = Vector3(Consts.WALL_T, Consts.WALL_H, Consts.CELL) if d.x != 0 else Vector3(Consts.CELL, Consts.WALL_H, Consts.WALL_T)
+			var mat = "wall" if randf() > 0.22 else "rust"
+			mb.add_box(centre, size, mat, 1.0, MeshBuilder.ALL_FACES, true)
+	var level_root = Spatial.new()
+	level_root.name = "Level%d" % index
+	root.add_child(level_root)
+	mb.commit(level_root, mats.mats)
+	mb.commit_collision(level_root)
+	triangles += mb.tri_count
+	_add_room_dressing(level_data, level_root, y)
+
+func _add_room_dressing(level_data: Dictionary, level_root: Spatial, y: float) -> void:
+	# Crates, barrels and pipes: cheap boxes that make a room read as a place
+	# people worked in, without extra draw calls.
+	var mb = MeshBuilder.new()
+	for room in level_data["rooms"]:
+		var r: Dictionary = room
+		var crates: int = 2 + int(r["w"]) * int(r["h"]) / 10
+		for i in range(crates):
+			var cell = Vector2(
+				randi() % int(r["w"]) + int(r["x"]),
+				randi() % int(r["h"]) + int(r["y"])
+			)
+			if int(level_data["cells"].get(cell, FacilityGenerator.Cell.SOLID)) != FacilityGenerator.Cell.FLOOR:
+				continue
+			var cx: float = cell.x * Consts.CELL + Consts.CELL * 0.5
+			var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
+			var s: float = rand_range(0.5, 1.1)
+			var off = Vector3(rand_range(-1.1, 1.1), 0, rand_range(-1.1, 1.1))
+			mb.add_box(Vector3(cx, y + s * 0.5, cz) + off, Vector3(s, s, s), "rust" if randf() > 0.5 else "metal", 1.0, MeshBuilder.ALL_FACES, true)
+		if randf() < 0.5:
+			var cx2: float = (int(r["x"]) + int(r["w"]) * 0.5) * Consts.CELL
+			var cz2: float = (int(r["y"]) + int(r["h"]) * 0.5) * Consts.CELL
+			var len_x: float = int(r["w"]) * Consts.CELL * 0.8
+			mb.add_box(Vector3(cx2, y + Consts.WALL_H - 0.35, cz2), Vector3(len_x, 0.16, 0.16), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+	if mb.tri_count > 0:
+		mb.commit(level_root, mats.mats)
+		triangles += mb.tri_count
+
+func _build_stairs() -> void:
+	for level_data in layout["levels"]:
+		var index: int = int(level_data["index"])
+		for st in level_data.get("stairs", []):
+			var cell: Vector2 = st["cell"]
+			var other: int = int(st["to_level"])
+			var y0: float = nav.level_y(index)
+			var y1: float = nav.level_y(other)
+			var mb = MeshBuilder.new()
+			var cx: float = cell.x * Consts.CELL
+			var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
+			var top: float = max(y0, y1)
+			var bottom: float = min(y0, y1)
+			var a = Vector3(cx, y0, cz - Consts.CELL * 0.5)
+			var b = Vector3(cx, y1, cz + Consts.CELL * 0.5)
+			var a2 = a + Vector3(Consts.CELL, 0, 0)
+			var b2 = b + Vector3(Consts.CELL, 0, 0)
+			if y1 < y0:
+				mb.add_quad(Vector3(a.x, y0, a.z), Vector3(a2.x, y0, a2.z), Vector3(b2.x, y1, b2.z), Vector3(b.x, y1, b.z), "metal", 1.0, true)
+			else:
+				mb.add_quad(Vector3(a.x, y0, a.z), Vector3(b.x, y1, b.z), Vector3(b2.x, y1, b2.z), Vector3(a2.x, y0, a2.z), "metal", 1.0, true)
+			var steps = 9
+			for i in range(steps):
+				var t: float = float(i) / float(steps - 1)
+				var sy: float = lerp(y0, y1, t)
+				var sz: float = lerp(cz - Consts.CELL * 0.5, cz + Consts.CELL * 0.5, t)
+				mb.add_box(Vector3(cx + Consts.CELL * 0.5, sy + 0.04, sz), Vector3(Consts.CELL, 0.08, 0.16), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+			mb.add_box(Vector3(cx - 0.1, (top + bottom) * 0.5, cz), Vector3(0.2, top - bottom + 0.2, Consts.CELL), "wall", 1.0, MeshBuilder.ALL_FACES, true)
+			mb.add_box(Vector3(cx + Consts.CELL + 0.1, (top + bottom) * 0.5, cz), Vector3(0.2, top - bottom + 0.2, Consts.CELL), "wall", 1.0, MeshBuilder.ALL_FACES, true)
+			mb.commit(root, mats.mats)
+			mb.commit_collision(root)
+			triangles += mb.tri_count
+
+func _build_doors() -> void:
+	for level_data in layout["levels"]:
+		var index: int = int(level_data["index"])
+		for door_data in level_data["doors"]:
+			var cell: Vector2 = door_data["cell"]
+			var dir: Vector2 = door_data["dir"]
+			var pos: Vector3 = nav.cell_to_world(index, cell)
+			var door = Spatial.new()
+			door.name = "Door_%d_%d_%d" % [index, int(cell.x), int(cell.y)]
+			door.translation = pos
+			door.set_script(load("res://scripts/world/Door.gd"))
+			var perp = Vector3(-dir.y, 0, dir.x).normalized()
+			var width: float = Consts.CELL - 0.25
+			var pivot = Spatial.new()
+			pivot.name = "Pivot"
+			pivot.translation = -perp * (width * 0.5)
+			pivot.rotation.y = atan2(-perp.z, perp.x)
+			door.add_child(pivot)
+			var leaf_mesh = MeshInstance.new()
+			var box = CubeMesh.new()
+			box.size = Vector3(width, DOOR_H, 0.12)
+			leaf_mesh.mesh = box
+			leaf_mesh.material_override = mats.mats["door"]
+			leaf_mesh.translation = Vector3(width * 0.5, DOOR_H * 0.5, 0)
+			pivot.add_child(leaf_mesh)
+			var frame = MeshInstance.new()
+			var frame_mesh = CubeMesh.new()
+			frame_mesh.size = Vector3(width + 0.3, 0.18, 0.34)
+			frame.mesh = frame_mesh
+			frame.material_override = mats.mats["metal"]
+			frame.translation = Vector3(0, DOOR_H + 0.09, 0)
+			frame.rotation.y = pivot.rotation.y
+			door.add_child(frame)
+			root.add_child(door)
+			door.setup(pivot, bool(door_data.get("locked", false)), bool(door_data.get("security", false)))
+			door.cell = cell
+			door.level = index
+			Interactable.attach(door, Vector3(Consts.CELL * 0.9, DOOR_H, 0.5))
+			doors.append(door)
+			door_by_cell[cell] = door
+			if bool(door_data.get("security", false)):
+				_add_security_console(door, pos, perp)
+
+func _add_security_console(door: Spatial, pos: Vector3, perp: Vector3) -> void:
+	var console = Spatial.new()
+	console.name = "Console"
+	console.set_script(load("res://scripts/world/SecurityConsole.gd"))
+	console.translation = pos + perp * (Consts.CELL * 0.42) + Vector3(0, 1.3, 0)
+	var panel = MeshInstance.new()
+	var box = CubeMesh.new()
+	box.size = Vector3(0.45, 0.6, 0.14)
+	panel.mesh = box
+	panel.material_override = mats.mats["screen"]
+	console.add_child(panel)
+	root.add_child(console)
+	console.target_door = door
+	Interactable.attach(console, Vector3(0.7, 0.9, 0.7))
+
+func _build_lights() -> void:
+	for level_data in layout["levels"]:
+		var index: int = int(level_data["index"])
+		var y: float = nav.level_y(index)
+		for light_data in level_data["lights"]:
+			var cell: Vector2 = light_data["cell"]
+			var pos = nav.cell_to_world(index, cell)
+			var lamp = OmniLight.new()
+			lamp.set_script(load("res://scripts/world/FlickerLight.gd"))
+			lamp.translation = Vector3(pos.x, y + Consts.WALL_H - 0.45, pos.z)
+			lamp.omni_range = 11.0
+			lamp.light_color = light_data["color"]
+			lamp.base_energy = float(light_data["energy"])
+			lamp.light_energy = lamp.base_energy
+			lamp.flicker = bool(light_data["flicker"])
+			lamp.shadow_enabled = Settings.shadow_enabled() and randf() < 0.25
+			lamp.light_specular = 0.1
+			root.add_child(lamp)
+			var panel = MeshInstance.new()
+			var box = CubeMesh.new()
+			box.size = Vector3(1.4, 0.08, 0.5)
+			panel.mesh = box
+			panel.material_override = mats.mats["light_panel"]
+			panel.translation = Vector3(pos.x, y + Consts.WALL_H - 0.12, pos.z)
+			panel.cast_shadow = MeshInstance.SHADOW_CASTING_SETTING_OFF
+			root.add_child(panel)
+
+func _collect_points() -> void:
+	for item in layout.get("loot_flat", []):
+		var pos: Vector3 = nav.cell_to_world(int(item["level"]), item["cell"]) + item["offset"]
+		loot_points.append(pos)
+	for spawn in layout.get("monster_spawns", []):
+		monster_points.append(nav.cell_to_world(int(spawn["level"]), spawn["cell"]))
+	for room in layout["levels"][0]["rooms"]:
+		var c: Vector2 = Vector2(int(room["x"]) + int(room["w"]) * 0.5, int(room["y"]) + int(room["h"]) * 0.5)
+		room_centres.append({"pos": nav.cell_to_world(0, c), "name": String(room["name"]), "type": int(room["type"])})
+	var entrance_cell: Vector2 = layout["entrance_cell"]
+	var main_door = _make_exit_door(entrance_cell, "airlock", false)
+	entrance_world = main_door.global_transform.origin + Vector3(0, 0.2, 0)
+	var fire_door = _make_exit_door(layout["exit_cell"], "emergency exit", true)
+	exit_world = fire_door.global_transform.origin + Vector3(0, 0.2, 0)
+
+func _make_exit_door(cell: Vector2, label: String, via_fire: bool) -> Spatial:
+	var node = Spatial.new()
+	node.name = "ExitDoor_" + ("fire" if via_fire else "main")
+	node.set_script(load("res://scripts/world/FacilityExitDoor.gd"))
+	node.translation = nav.cell_to_world(0, cell)
+	node.label = label
+	node.via_fire = via_fire
+	node.builder = self
+	var mesh = MeshInstance.new()
+	var box = CubeMesh.new()
+	box.size = Vector3(Consts.CELL * 0.9, DOOR_H, 0.2)
+	mesh.mesh = box
+	mesh.material_override = mats.mats["metal"]
+	mesh.translation = Vector3(0, DOOR_H * 0.5, 0)
+	node.add_child(mesh)
+	var lamp = OmniLight.new()
+	lamp.translation = Vector3(0, DOOR_H + 0.4, 0)
+	lamp.omni_range = 4.0
+	lamp.light_energy = 1.4
+	lamp.light_color = Color(0.9, 0.25, 0.2) if via_fire else Color(0.35, 0.85, 0.45)
+	lamp.shadow_enabled = false
+	node.add_child(lamp)
+	root.add_child(node)
+	Interactable.attach(node, Vector3(Consts.CELL * 0.9, DOOR_H, 0.6))
+	return node
+
+func open_security_doors() -> void:
+	for door in doors:
+		if door.security:
+			door.unlock()
+			door.set_open(true)

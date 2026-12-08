@@ -1,0 +1,161 @@
+extends Node
+# Persistent player settings: display, quality, audio, controls.
+# Stored in user://settings.cfg (ConfigFile) and applied on boot.
+
+signal changed
+
+const PATH := "user://settings.cfg"
+const RESOLUTIONS := [
+	Vector2(1024, 600), Vector2(1280, 720), Vector2(1366, 768),
+	Vector2(1600, 900), Vector2(1920, 1080)
+]
+const SHADOW_NAMES := ["Off", "Low", "High"]
+const FOG_NAMES := ["Off", "Light", "Heavy"]
+
+var fullscreen = false
+var resolution_index = 1
+var vsync = true
+var shadows = 1
+var fog_quality = 1
+var fov = 75.0
+var mouse_sensitivity = 0.22
+var invert_y = false
+var master_volume = 0.85
+var sfx_volume = 0.95
+var ambient_volume = 0.8
+var head_bob = true
+var show_fps = false
+
+var _cfg = ConfigFile.new()
+
+func _ready():
+	load_settings()
+	build_input_map()
+	apply_all()
+
+func load_settings() -> bool:
+	var err = _cfg.load(PATH)
+	if err != OK:
+		return false
+	fullscreen = bool(_cfg.get_value("display", "fullscreen", fullscreen))
+	resolution_index = int(_cfg.get_value("display", "resolution_index", resolution_index))
+	resolution_index = int(clamp(resolution_index, 0, RESOLUTIONS.size() - 1))
+	vsync = bool(_cfg.get_value("display", "vsync", vsync))
+	fov = float(_cfg.get_value("display", "fov", fov))
+	shadows = int(_cfg.get_value("quality", "shadows", shadows))
+	fog_quality = int(_cfg.get_value("quality", "fog", fog_quality))
+	show_fps = bool(_cfg.get_value("quality", "show_fps", show_fps))
+	master_volume = float(_cfg.get_value("audio", "master", master_volume))
+	sfx_volume = float(_cfg.get_value("audio", "sfx", sfx_volume))
+	ambient_volume = float(_cfg.get_value("audio", "ambient", ambient_volume))
+	mouse_sensitivity = float(_cfg.get_value("controls", "sensitivity", mouse_sensitivity))
+	invert_y = bool(_cfg.get_value("controls", "invert_y", invert_y))
+	head_bob = bool(_cfg.get_value("controls", "head_bob", head_bob))
+	for action in Consts.KEYS.keys():
+		var k = int(_cfg.get_value("keys", action, Consts.KEYS[action]))
+		_bind(action, k)
+	return true
+
+func save_settings() -> void:
+	_cfg.set_value("display", "fullscreen", fullscreen)
+	_cfg.set_value("display", "resolution_index", resolution_index)
+	_cfg.set_value("display", "vsync", vsync)
+	_cfg.set_value("display", "fov", fov)
+	_cfg.set_value("quality", "shadows", shadows)
+	_cfg.set_value("quality", "fog", fog_quality)
+	_cfg.set_value("quality", "show_fps", show_fps)
+	_cfg.set_value("audio", "master", master_volume)
+	_cfg.set_value("audio", "sfx", sfx_volume)
+	_cfg.set_value("audio", "ambient", ambient_volume)
+	_cfg.set_value("controls", "sensitivity", mouse_sensitivity)
+	_cfg.set_value("controls", "invert_y", invert_y)
+	_cfg.set_value("controls", "head_bob", head_bob)
+	for action in Consts.KEYS.keys():
+		var events = InputMap.get_action_list(action)
+		for ev in events:
+			if ev is InputEventKey:
+				_cfg.set_value("keys", action, ev.scancode)
+				break
+	var err = _cfg.save(PATH)
+	if err != OK:
+		push_warning("VOIDSHIFT: could not write settings (%d)" % err)
+	emit_signal("changed")
+
+func reset_to_defaults() -> void:
+	fullscreen = false
+	resolution_index = 1
+	vsync = true
+	shadows = 1
+	fog_quality = 1
+	fov = 75.0
+	mouse_sensitivity = 0.22
+	invert_y = false
+	master_volume = 0.85
+	sfx_volume = 0.95
+	ambient_volume = 0.8
+	head_bob = true
+	show_fps = false
+	for action in Consts.KEYS.keys():
+		_bind(action, Consts.KEYS[action])
+	apply_all()
+	save_settings()
+
+func _bind(action: String, key: int) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	else:
+		for ev in InputMap.get_action_list(action):
+			InputMap.action_erase_event(action, ev)
+	var e = InputEventKey.new()
+	e.scancode = key
+	InputMap.action_add_event(action, e)
+
+func build_input_map() -> void:
+	for action in Consts.KEYS.keys():
+		_bind(action, Consts.KEYS[action])
+
+func apply_all() -> void:
+	apply_display()
+	apply_audio()
+
+func apply_display() -> void:
+	if fullscreen:
+		if OS.window_fullscreen != true:
+			OS.window_fullscreen = true
+	else:
+		if OS.window_fullscreen:
+			OS.window_fullscreen = false
+		var res: Vector2 = RESOLUTIONS[clamp(resolution_index, 0, RESOLUTIONS.size() - 1)]
+		if OS.window_size != res:
+			OS.set_window_size(res)
+		OS.center_window()
+	OS.set_use_vsync(vsync)
+
+func apply_audio() -> void:
+	_set_bus("Master", master_volume)
+	_set_bus("SFX", sfx_volume)
+	_set_bus("Ambient", ambient_volume)
+
+func _set_bus(bus_name: String, linear: float) -> void:
+	var idx = AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		return
+	AudioServer.set_bus_mute(idx, linear <= 0.001)
+	AudioServer.set_bus_volume_db(idx, linear2db(clamp(linear, 0.001, 1.0)))
+
+func resolution_label() -> String:
+	var r: Vector2 = RESOLUTIONS[clamp(resolution_index, 0, RESOLUTIONS.size() - 1)]
+	return "%dx%d" % [int(r.x), int(r.y)]
+
+func shadow_enabled() -> bool:
+	return shadows > 0
+
+func fog_enabled() -> bool:
+	return fog_quality > 0
+
+func fog_distance() -> float:
+	if fog_quality == 2:
+		return 42.0
+	elif fog_quality == 1:
+		return 62.0
+	return 400.0

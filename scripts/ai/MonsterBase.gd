@@ -1,0 +1,199 @@
+extends KinematicBody
+# Shared monster brain: perception, A* navigation and a five-state machine.
+# Subclasses set the tuning numbers and build their own body.
+
+enum State { IDLE, PATROL, INVESTIGATE, CHASE, SEARCH, ATTACK }
+
+var world = null
+var nav = null
+var nav_offset = Vector3.ZERO
+var active = false
+
+var state = State.IDLE
+var state_time = 0.0
+var path = []
+var path_index = 0
+var target_point = Vector3.ZERO
+var last_known_player = Vector3.ZERO
+var has_last_known = false
+var velocity = Vector3.ZERO
+var attack_cooldown = 0.0
+var think_timer = 0.0
+
+# tuning (overridden by subclasses)
+var move_speed = 2.0
+var chase_speed = 3.9
+var sight_range = 20.0
+var sight_fov = 100.0
+var hearing_multiplier = 1.6
+var attack_range = 1.7
+var attack_damage = 32.0
+var attack_windup = 0.45
+var search_seconds = 8.0
+
+func setup(world_ref, nav_grid, offset: Vector3) -> void:
+	world = world_ref
+	nav = nav_grid
+	nav_offset = offset
+
+func hear_noise(pos: Vector3, loudness: float) -> void:
+	if not active:
+		return
+	if state == State.CHASE or state == State.ATTACK:
+		return
+	var d = global_transform.origin.distance_to(pos)
+	if d <= loudness * hearing_multiplier:
+		last_known_player = pos
+		has_last_known = true
+		_set_state(State.INVESTIGATE)
+		AudioDirector.play_at("monster_alert", global_transform.origin, -12.0, rand_range(0.85, 1.05), 10.0)
+
+func _set_state(s: int) -> void:
+	state = s
+	state_time = 0.0
+	if s == State.PATROL:
+		_pick_patrol_target()
+	elif s == State.INVESTIGATE:
+		_path_to(last_known_player)
+	elif s == State.CHASE:
+		_path_to(last_known_player)
+	elif s == State.SEARCH:
+		_pick_patrol_target()
+
+func _pick_patrol_target() -> void:
+	if nav == null:
+		return
+	# Wander toward a random walkable point near the current position.
+	var base = global_transform.origin - nav_offset
+	var best = base
+	for i in range(8):
+		var probe = base + Vector3(rand_range(-18, 18), 0, rand_range(-18, 18))
+		if nav.is_walkable_world(_level_of(base), probe):
+			best = probe
+			break
+	target_point = best
+	_path_to(best)
+
+func _level_of(pos: Vector3) -> int:
+	if pos.y < -2.0:
+		return -1
+	return 0
+
+func _path_to(world_target: Vector3) -> void:
+	if nav == null:
+		return
+	var from = global_transform.origin - nav_offset
+	var to = world_target - nav_offset
+	var raw: Array = nav.find_path(from, to)
+	path = []
+	path_index = 0
+	for p in raw:
+		path.append(Vector3(p.x, p.y, p.z) + nav_offset)
+	if path.size() > 1:
+		path_index = 1
+
+func _physics_process(delta):
+	if not active or world == null or world.player == null:
+		velocity = Vector3.ZERO
+		return
+	attack_cooldown = max(0.0, attack_cooldown - delta)
+	state_time += delta
+	think_timer -= delta
+	if think_timer <= 0.0:
+		think_timer = Consts.AI_TICK_INTERVAL
+		_think(delta)
+	_move(delta)
+
+func _think(_delta) -> void:
+	var player = world.player
+	if player == null or player.dead:
+		if state != State.PATROL:
+			_set_state(State.PATROL)
+		return
+	var to_player: Vector3 = player.global_transform.origin - global_transform.origin
+	var dist = to_player.length()
+	var sees = _can_see_player(player, dist, to_player)
+	if sees:
+		last_known_player = player.global_transform.origin
+		has_last_known = true
+		if dist <= attack_range and attack_cooldown <= 0.0:
+			_set_state(State.ATTACK)
+			return
+		if state != State.CHASE:
+			_set_state(State.CHASE)
+			AudioDirector.play_at("monster_scream", global_transform.origin, -8.0, rand_range(0.9, 1.1), 18.0)
+		_path_to(last_known_player)
+		return
+	match state:
+		State.CHASE:
+			# Lost sight: go to the last place we saw them and search there.
+			_set_state(State.SEARCH)
+		State.SEARCH:
+			if state_time > search_seconds:
+				_set_state(State.PATROL)
+		State.INVESTIGATE:
+			if state_time > 12.0:
+				_set_state(State.PATROL)
+		State.ATTACK:
+			if state_time > 0.6:
+				_set_state(State.CHASE)
+		State.IDLE:
+			if state_time > 1.0:
+				_set_state(State.PATROL)
+
+func _can_see_player(player, dist: float, to_player: Vector3) -> bool:
+	if dist > sight_range:
+		return false
+	var forward = -global_transform.basis.z
+	var flat = Vector3(to_player.x, 0, to_player.z).normalized()
+	if rad2deg(acos(clamp(forward.dot(flat), -1.0, 1.0))) > sight_fov * 0.5:
+		return false
+	var space = get_world().direct_space_state
+	var from = global_transform.origin + Vector3(0, 1.4, 0)
+	var to = player.global_transform.origin + Vector3(0, 1.2, 0)
+	var hit = space.intersect_ray(from, to, [self, player], 1)
+	return hit.empty()
+
+func _move(delta) -> void:
+	if state == State.ATTACK:
+		velocity = Vector3.ZERO
+		if state_time >= attack_windup and attack_cooldown <= 0.0:
+			attack_cooldown = 1.3
+			var player = world.player
+			if player != null and not player.dead:
+				if player.global_transform.origin.distance_to(global_transform.origin) <= attack_range + 0.6:
+					player.take_damage(attack_damage, global_transform.origin)
+					AudioDirector.play_at("monster_growl_1", global_transform.origin, -4.0, 1.1, 12.0)
+		return
+	var target: Vector3 = Vector3.ZERO
+	var speed = move_speed
+	if path_index < path.size():
+		target = path[path_index]
+		var flat = Vector3(target.x - global_transform.origin.x, 0, target.z - global_transform.origin.z)
+		if flat.length() < 0.6:
+			path_index += 1
+			if path_index >= path.size():
+				path = []
+				path_index = 0
+			return
+		if state == State.CHASE:
+			speed = chase_speed
+		elif state == State.INVESTIGATE:
+			speed = move_speed * 1.25
+		var dir = flat.normalized()
+		velocity.x = dir.x * speed
+		velocity.z = dir.z * speed
+		velocity.y -= Consts.GRAVITY * delta
+		# Face the direction of travel.
+		var look = global_transform.origin + dir
+		if abs(dir.x) + abs(dir.z) > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), clamp(delta * 6.0, 0.0, 1.0))
+	else:
+		velocity.x = lerp(velocity.x, 0.0, clamp(delta * 8.0, 0.0, 1.0))
+		velocity.z = lerp(velocity.z, 0.0, clamp(delta * 8.0, 0.0, 1.0))
+		velocity.y -= Consts.GRAVITY * delta
+		if state == State.PATROL and state_time > 2.0:
+			_set_state(State.PATROL)
+	velocity = move_and_slide(velocity, Vector3.UP, true, 4, deg2rad(50.0))
+	if state == State.CHASE and randf() < delta * 0.8:
+		AudioDirector.play_at("monster_step_%d" % (randi() % 2 + 1), global_transform.origin, -10.0, rand_range(0.85, 1.05), 14.0)

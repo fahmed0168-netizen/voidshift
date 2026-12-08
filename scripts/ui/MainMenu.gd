@@ -1,0 +1,154 @@
+extends Spatial
+
+const UIKit = preload("res://scripts/ui/UIKit.gd")
+const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
+const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
+# Title screen: a slow orbit around a derelict hull, with the menu over it.
+
+const VERSION := "v1.0.0"
+
+var cam: Camera
+var _t = 0.0
+var root_ui: Control
+var settings_layer: Control
+var menu_box: VBoxContainer
+
+func _ready():
+	GameState.set_phase(GameState.Phase.MENU)
+	_build_backdrop()
+	_build_ui()
+	AudioDirector.set_ambient("amb_tense", 4.0, -20.0)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	GameState.start_new_run()
+
+func _build_backdrop() -> void:
+	var materials = MaterialLibrary.new()
+	WorldMaterials.set_library(materials)
+	var mb = MeshBuilder.new()
+	# A dead hull drifting in the dark: boxes only, no textures needed at range.
+	mb.add_box(Vector3(0, 0, 0), Vector3(9, 2.6, 5.4), "ship_hull", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.add_box(Vector3(0, 1.5, 0), Vector3(7, 0.6, 4.2), "ship_hull", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.add_box(Vector3(-5.6, 0, 0), Vector3(2.4, 0.5, 1.2), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.add_box(Vector3(5.6, 0, 0), Vector3(2.4, 0.5, 1.2), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+	for i in range(26):
+		var a = float(i) / 26.0 * TAU
+		mb.add_box(Vector3(cos(a) * 34.0, rand_range(-8, 8), sin(a) * 34.0), Vector3(rand_range(0.4, 1.6), rand_range(0.4, 1.6), rand_range(0.4, 1.6)), "rock", 1.0, MeshBuilder.ALL_FACES, false)
+	mb.commit(self, materials.mats)
+	var env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.01, 0.015, 0.02)
+	env.ambient_light_color = Color(0.2, 0.25, 0.3)
+	env.ambient_light_energy = 0.25
+	env.fog_enabled = true
+	env.fog_color = Color(0.02, 0.03, 0.035)
+	env.fog_depth_begin = 10.0
+	env.fog_depth_end = 70.0
+	var we = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var key = DirectionalLight.new()
+	key.rotation_degrees = Vector3(-35, 40, 0)
+	key.light_energy = 0.5
+	key.light_color = Color(0.6, 0.7, 0.85)
+	add_child(key)
+	var rim = OmniLight.new()
+	rim.translation = Vector3(-6, 2, 4)
+	rim.light_color = Color(0.35, 0.85, 0.8)
+	rim.light_energy = 1.2
+	rim.omni_range = 14.0
+	add_child(rim)
+	cam = Camera.new()
+	cam.translation = Vector3(0, 2.4, 13)
+	cam.current = true
+	cam.fov = 62.0
+	add_child(cam)
+	cam.look_at(Vector3(0, 0.4, 0), Vector3.UP)
+
+func _process(delta):
+	_t += delta
+	if cam != null:
+		var r = 13.5
+		cam.translation = Vector3(sin(_t * 0.09) * r, 2.6 + sin(_t * 0.17) * 0.6, cos(_t * 0.09) * r)
+		cam.look_at(Vector3(0, 0.3, 0), Vector3.UP)
+
+func _build_ui() -> void:
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	root_ui = Control.new()
+	root_ui.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	layer.add_child(root_ui)
+	var vignette = ColorRect.new()
+	vignette.color = Color(0, 0, 0, 0.35)
+	vignette.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	root_ui.add_child(vignette)
+	menu_box = VBoxContainer.new()
+	menu_box.set_anchors_and_margins_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
+	menu_box.rect_position = Vector2(90, -140)
+	menu_box.rect_min_size = Vector2(460, 300)
+	menu_box.add_constant_override("separation", 10)
+	root_ui.add_child(menu_box)
+	var title = UIKit.label("VOIDSHIFT", 72, UIKit.ACCENT, false, true)
+	menu_box.add_child(title)
+	menu_box.add_child(UIKit.label("VOIDSHIFT SALVAGE - CONTRACT CREW", 20, UIKit.TEXT_DIM, true))
+	menu_box.add_child(UIKit.spacer(14))
+	var start = UIKit.button("START NEW RUN", 22)
+	start.connect("pressed", self, "_on_start")
+	menu_box.add_child(start)
+	var settings = UIKit.button("SETTINGS", 20)
+	settings.connect("pressed", self, "_on_settings")
+	menu_box.add_child(settings)
+	var quit = UIKit.button("QUIT", 20)
+	quit.connect("pressed", self, "_on_quit")
+	menu_box.add_child(quit)
+	menu_box.add_child(UIKit.spacer(10))
+	menu_box.add_child(UIKit.label("WASD move  SHIFT sprint  CTRL crouch  E interact  F flashlight", 15, UIKit.TEXT_DIM, true))
+	var ver = UIKit.label(VERSION, 15, UIKit.TEXT_DIM, true)
+	ver.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
+	ver.align = Label.ALIGN_RIGHT
+	root_ui.add_child(ver)
+	# settings overlay
+	settings_layer = Control.new()
+	settings_layer.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	settings_layer.visible = false
+	root_ui.add_child(settings_layer)
+	var bg = ColorRect.new()
+	bg.color = Color(0.01, 0.015, 0.02, 0.95)
+	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	settings_layer.add_child(bg)
+	var panel = Panel.new()
+	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
+	panel.set_anchors_and_margins_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
+	panel.rect_min_size = Vector2(600, 640)
+	panel.rect_position = Vector2(-300, -320)
+	panel.rect_size = Vector2(600, 640)
+	settings_layer.add_child(panel)
+	var scroll = ScrollContainer.new()
+	scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 22)
+	panel.add_child(scroll)
+	var holder = VBoxContainer.new()
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.add_constant_override("separation", 8)
+	scroll.add_child(holder)
+	holder.add_child(UIKit.label("SETTINGS", 26, UIKit.ACCENT, false, true))
+	var sp = load("res://scripts/ui/SettingsPanel.gd").new()
+	sp.build()
+	holder.add_child(sp)
+	var back = UIKit.button("BACK", 18)
+	back.connect("pressed", self, "_close_settings")
+	holder.add_child(back)
+
+func _on_start() -> void:
+	AudioDirector.play("ui_confirm", -4.0)
+	GameState.start_new_run()
+	SceneFlow.goto("res://scenes/World.tscn")
+
+func _on_settings() -> void:
+	AudioDirector.play("ui_click", -6.0)
+	settings_layer.visible = true
+
+func _close_settings() -> void:
+	AudioDirector.play("ui_back", -6.0)
+	settings_layer.visible = false
+
+func _on_quit() -> void:
+	SceneFlow.quit_game()

@@ -1,0 +1,23 @@
+[remap]
+
+importer="wav"
+type="AudioStreamSample"
+path="res://.import/amb_tense.wav-f96fd75d08953fbbc9e2e9cc2cec846d.sample"
+
+[deps]
+
+source_file="res://assets/audio/amb_tense.wav"
+dest_files=[ "res://.import/amb_tense.wav-f96fd75d08953fbbc9e2e9cc2cec846d.sample" ]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0

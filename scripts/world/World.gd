@@ -1,0 +1,350 @@
+extends Spatial
+
+const MoonDefs = preload("res://scripts/world/MoonDefs.gd")
+const SurfaceBuilder = preload("res://scripts/world/SurfaceBuilder.gd")
+const ShipBuilder = preload("res://scripts/world/ShipBuilder.gd")
+const FacilityBuilder = preload("res://scripts/world/FacilityBuilder.gd")
+const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
+const FacilityGenerator = preload("res://scripts/world/FacilityGenerator.gd")
+const ScrapDatabase = preload("res://scripts/items/ScrapDatabase.gd")
+# The playable scene: ship, moon surface, facility, crew, monsters and the
+# transitions between them. Everything else is a helper this node drives.
+
+const FACILITY_OFFSET := Vector3(1000, 0, 0)
+
+var materials
+var ship: ShipBuilder
+var surface: SurfaceBuilder
+var facility: FacilityBuilder
+var player
+var hud
+var terminal_ui
+var report_ui
+var pause_menu
+var monitor
+var monsters = []
+var scrap_items = []
+var phase = "orbit"
+var moon_index = 0
+var player_inside = true
+var facility_offset = FACILITY_OFFSET
+var _env: Environment
+var _sun: DirectionalLight
+var _world_env: WorldEnvironment
+var _spawn_rng = RandomNumberGenerator.new()
+
+func _ready():
+	randomize()
+	materials = MaterialLibrary.new()
+	WorldMaterials.set_library(materials)
+	_setup_environment()
+	ship = ShipBuilder.new()
+	ship.build(self, materials, self)
+	_spawn_player()
+	_build_ui()
+	monitor = load("res://scripts/systems/CrewMonitor.gd").new()
+	monitor.build(self, ship)
+	phase = "orbit"
+	GameState.set_phase(GameState.Phase.SHIP)
+	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
+	hud.set_location("SHIP - ORBIT")
+	hud.set_moon("-")
+
+func _setup_environment() -> void:
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_SKY
+	var sky = ProceduralSky.new()
+	sky.sky_top_color = Color(0.02, 0.025, 0.04)
+	sky.sky_horizon_color = Color(0.06, 0.07, 0.09)
+	sky.ground_horizon_color = Color(0.03, 0.03, 0.04)
+	sky.ground_bottom_color = Color(0.01, 0.01, 0.02)
+	sky.sun_energy = 0.2
+	_env.background_sky = sky
+	_env.ambient_light_color = Color(0.22, 0.24, 0.28)
+	_env.ambient_light_energy = 0.35
+	_env.fog_enabled = Settings.fog_enabled()
+	_env.fog_color = Color(0.05, 0.06, 0.07)
+	_env.fog_depth_begin = 5.0
+	_env.fog_depth_end = Settings.fog_distance()
+	_env.fog_depth_curve = 1.2
+	_env.adjustment_enabled = true
+	_env.adjustment_contrast = 1.06
+	_env.adjustment_saturation = 0.82
+	_world_env = WorldEnvironment.new()
+	_world_env.environment = _env
+	add_child(_world_env)
+	_sun = DirectionalLight.new()
+	_sun.rotation_degrees = Vector3(-52, 34, 0)
+	_sun.light_energy = 0.35
+	_sun.light_color = Color(0.55, 0.6, 0.75)
+	_sun.shadow_enabled = Settings.shadow_enabled()
+	_sun.directional_shadow_mode = DirectionalLight.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 40.0
+	add_child(_sun)
+
+func _spawn_player() -> void:
+	player = KinematicBody.new()
+	player.name = "Player"
+	player.set_script(load("res://scripts/player/Player.gd"))
+	player.translation = ship.spawn_point
+	add_child(player)
+	player.connect("died", self, "_on_player_died")
+	player.connect("noise_made", self, "_on_noise")
+
+func _build_ui() -> void:
+	hud = CanvasLayer.new()
+	hud.name = "HUD"
+	hud.set_script(load("res://scripts/ui/HUD.gd"))
+	hud.pause_mode = Node.PAUSE_MODE_PROCESS
+	add_child(hud)
+	hud.bind(player, self)
+	terminal_ui = CanvasLayer.new()
+	terminal_ui.name = "TerminalUI"
+	terminal_ui.set_script(load("res://scripts/ui/TerminalUI.gd"))
+	terminal_ui.pause_mode = Node.PAUSE_MODE_PROCESS
+	add_child(terminal_ui)
+	terminal_ui.build(self)
+	report_ui = CanvasLayer.new()
+	report_ui.name = "ReportUI"
+	report_ui.set_script(load("res://scripts/ui/ReportUI.gd"))
+	report_ui.pause_mode = Node.PAUSE_MODE_PROCESS
+	add_child(report_ui)
+	report_ui.build(self)
+	pause_menu = CanvasLayer.new()
+	pause_menu.name = "PauseMenu"
+	pause_menu.set_script(load("res://scripts/ui/PauseMenu.gd"))
+	pause_menu.pause_mode = Node.PAUSE_MODE_PROCESS
+	add_child(pause_menu)
+	pause_menu.build(self)
+
+# --- terminal actions ------------------------------------------------------
+
+func open_terminal() -> void:
+	if terminal_ui.is_open:
+		return
+	terminal_ui.open()
+	get_tree().paused = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+func close_terminal() -> void:
+	if not terminal_ui.is_open:
+		return
+	terminal_ui.close()
+	get_tree().paused = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func launch(index: int) -> void:
+	if phase != "orbit" and phase != "landed":
+		return
+	var moon: Dictionary = MoonDefs.get_moon(index)
+	var cost = int(moon["cost"])
+	if cost > 0 and not GameState.spend(cost):
+		notify("Not enough credits for fuel (%d cr needed)" % cost)
+		return
+	close_terminal()
+	moon_index = index
+	GameState.current_moon = index
+	_clear_world()
+	_spawn_rng.seed = GameState.seed_base + GameState.landings * 7919 + index * 131
+	surface = SurfaceBuilder.new()
+	surface.build(self, materials, moon, self)
+	var generator = FacilityGenerator.new()
+	var layout = generator.generate(_spawn_rng.randi(), MoonDefs.generator_params(index))
+	if layout.empty():
+		notify("Facility survey failed - try another moon")
+		_clear_world()
+		return
+	facility = FacilityBuilder.new()
+	facility.build(self, layout, materials)
+	facility.root.translation = facility_offset
+	facility.root.visible = false
+	facility.connect("exit_used", self, "_on_facility_exit")
+	_spawn_scrap(moon)
+	_spawn_monsters()
+	_env.fog_color = moon["fog"]
+	_env.background_sky.sky_top_color = moon["sky"]
+	_env.background_sky.sky_horizon_color = moon["sky"] * 1.6
+	_env.ambient_light_energy = 0.22
+	_sun.light_energy = 0.18
+	phase = "landed"
+	player_inside = true
+	player.teleport(ship.spawn_point, Vector3(0, 0, 1))
+	player.surface_type = "metal"
+	if GameState.equipment_count("battery") > 0:
+		GameState.use_equipment("battery")
+		player.recharge_battery(Consts.FLASHLIGHT_MAX_BATTERY)
+	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
+	hud.set_moon(String(moon["name"]))
+	hud.set_location("SHIP - LANDED")
+	notify("Landed on %s. Facility entrance is 34 m out." % String(moon["name"]))
+
+func enter_facility(via_fire: bool) -> void:
+	if phase != "landed":
+		return
+	surface.root.visible = false
+	facility.root.visible = true
+	var target: Vector3 = facility_offset + (facility.exit_world if via_fire else facility.entrance_world)
+	var facing = Vector3(0, 0, 1) if not via_fire else Vector3(0, 0, -1)
+	player.teleport(target, facing)
+	player.surface_type = "concrete"
+	phase = "facility"
+	_set_monsters_active(true)
+	AudioDirector.set_ambient("amb_facility", 3.0, -10.0)
+	hud.set_location("FACILITY")
+	AudioDirector.play_at("door_close", player.global_transform.origin, -6.0)
+
+func leave_facility(via_fire: bool) -> void:
+	if phase != "facility":
+		return
+	facility.root.visible = false
+	surface.root.visible = true
+	var pos: Vector3 = surface.fire_exit_position if via_fire else surface.airlock_position + Vector3(0, 0, 5.0)
+	player.teleport(pos, Vector3(0, 0, 1))
+	player.surface_type = "dirt"
+	phase = "landed"
+	_set_monsters_active(false)
+	AudioDirector.set_ambient("amb_wind", 3.0, -14.0)
+	hud.set_location("SURFACE")
+
+func toggle_ship_door() -> void:
+	if player_inside:
+		player_inside = false
+		player.teleport(surface.ship_door_outside, Vector3(0, 0, 1))
+		player.surface_type = "dirt"
+		hud.set_location("SURFACE")
+		AudioDirector.set_ambient("amb_wind", 2.5, -14.0)
+	else:
+		player_inside = true
+		player.teleport(ship.spawn_point, Vector3(0, 0, 1))
+		player.surface_type = "metal"
+		hud.set_location("SHIP - LANDED")
+		AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
+	AudioDirector.play_at("door_open", player.global_transform.origin, -6.0)
+
+func deposit_held() -> void:
+	if player.held_item == null:
+		return
+	var item = player.held_item
+	player.held_item = null
+	player.emit_signal("held_changed", null)
+	var data: Dictionary = item.as_dict()
+	GameState.deposit_scrap(data)
+	AudioDirector.play_at("cash", player.global_transform.origin, -8.0, 1.2)
+	notify("Deposited %s (%d cr)" % [String(data["name"]), int(data["value"])])
+	item.queue_free()
+
+func sell_scrap() -> int:
+	var value = GameState.sell_all()
+	if value > 0:
+		AudioDirector.play("cash", -6.0, 1.0)
+		notify("Sold scrap for %d credits" % value)
+	else:
+		AudioDirector.play("error_beep", -8.0)
+	return value
+
+func end_day() -> Dictionary:
+	close_terminal()
+	var report: Dictionary = GameState.end_landing()
+	_clear_world()
+	phase = "orbit"
+	player_inside = true
+	player.teleport(ship.spawn_point, Vector3(0, 0, 1))
+	player.surface_type = "metal"
+	_env.fog_color = Color(0.05, 0.06, 0.07)
+	_env.background_sky.sky_top_color = Color(0.02, 0.025, 0.04)
+	_env.background_sky.sky_horizon_color = Color(0.06, 0.07, 0.09)
+	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
+	hud.set_location("SHIP - ORBIT")
+	hud.set_moon("-")
+	report_ui.show_report(report)
+	return report
+
+func notify(text: String) -> void:
+	if hud != null:
+		hud.notify(text)
+
+# --- spawning --------------------------------------------------------------
+
+func _spawn_scrap(moon: Dictionary) -> void:
+	scrap_items = []
+	if facility == null:
+		return
+	var richness = float(moon["richness"])
+	for point in facility.loot_points:
+		var entry: Dictionary = ScrapDatabase.random_type(_spawn_rng, richness)
+		var value = ScrapDatabase.value_of(entry, _spawn_rng)
+		var item = RigidBody.new()
+		item.name = "Scrap_" + String(entry["id"])
+		item.set_script(load("res://scripts/items/ScrapItem.gd"))
+		item.translation = point + facility_offset + Vector3(0, 0.35, 0)
+		add_child(item)
+		item.setup(entry, value)
+		scrap_items.append(item)
+
+func _spawn_monsters() -> void:
+	monsters = []
+	if facility == null:
+		return
+	var count = 0
+	for point in facility.monster_points:
+		var monster = KinematicBody.new()
+		monster.name = "Stalker%d" % count
+		monster.set_script(load("res://scripts/ai/Stalker.gd"))
+		monster.translation = point + facility_offset + Vector3(0, 0.1, 0)
+		add_child(monster)
+		monster.setup(self, facility.nav, facility_offset)
+		monster.active = false
+		monster.visible = false
+		monsters.append(monster)
+		count += 1
+
+func _set_monsters_active(active: bool) -> void:
+	for m in monsters:
+		if is_instance_valid(m):
+			m.active = active
+			m.visible = active
+
+func _clear_world() -> void:
+	for m in monsters:
+		if is_instance_valid(m):
+			m.queue_free()
+	monsters = []
+	for s in scrap_items:
+		if is_instance_valid(s):
+			s.queue_free()
+	scrap_items = []
+	if facility != null:
+		facility.root.queue_free()
+		facility = null
+	if surface != null:
+		surface.root.queue_free()
+		surface = null
+
+func _on_facility_exit(via_fire: bool) -> void:
+	leave_facility(via_fire)
+
+func _on_noise(pos: Vector3, loudness: float) -> void:
+	for m in monsters:
+		if is_instance_valid(m) and m.active:
+			m.hear_noise(pos, loudness)
+
+func _on_player_died() -> void:
+	GameState.deaths += 1
+	GameState.set_phase(GameState.Phase.DEAD)
+	report_ui.show_death()
+
+# --- per-frame -------------------------------------------------------------
+
+func _process(_delta):
+	if player == null:
+		return
+	if Input.is_action_just_pressed("pause") and not report_ui.is_open and not terminal_ui.is_open:
+		if pause_menu.is_open:
+			pause_menu.close()
+		else:
+			pause_menu.open()
+	if hud != null and Settings.show_fps:
+		hud.set_fps(Engine.get_frames_per_second())
+
+func facility_active() -> bool:
+	return phase == "facility"
