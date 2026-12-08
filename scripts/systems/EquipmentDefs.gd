@@ -51,6 +51,13 @@ const ITEMS := [
 		"once": true,
 	},
 	{
+		"id": "radar",
+		"name": "Radar",
+		"price": 70,
+		"desc": "Live readout of the nearest monster within 30 m and which way it is.",
+		"once": true,
+	},
+	{
 		"id": "medkit",
 		"name": "Med Kit",
 		"price": 30,

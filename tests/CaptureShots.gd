@@ -49,6 +49,19 @@ func _run():
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
 	_save("shot9_voice.png")
+	# shot10: the radar reading a monster 8 m ahead.
+	GameState.add_equipment("radar", 1)
+	var ghost = load("res://scripts/ai/MonsterBase.gd").new()
+	world.add_child(ghost)
+	ghost.active = false
+	ghost.global_transform.origin = world.player.global_transform.origin + (-world.player.global_transform.basis.z) * 8.0
+	world.monsters = [ghost]
+	for i in range(12):
+		yield(get_tree(), "idle_frame")
+	_save("shot10_radar.png")
+	world.monsters = []
+	ghost.queue_free()
+	GameState.use_equipment("radar")
 	world.toggle_ship_door()
 	for i in range(6):
 		yield(get_tree(), "idle_frame")

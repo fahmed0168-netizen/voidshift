@@ -416,6 +416,10 @@ func _test_equipment() -> void:
 	player.lockpick_override = false
 	player._focus = null
 	GameState.use_equipment("lockpick")
+	var HUD = load("res://scripts/ui/HUD.gd")
+	check(HUD.radar_bearing(Vector3(0, 0, -5)) == "AHEAD", "radar reads a monster in front as AHEAD")
+	check(HUD.radar_bearing(Vector3(6, 0, 1)) == "RIGHT", "radar reads a monster to the side as RIGHT")
+	check(HUD.radar_bearing(Vector3(0, 0, 7)) == "BEHIND", "radar reads a monster behind as BEHIND")
 	GameState.use_equipment("armor")
 	check(GameState.equipment_count("armor") == 0, "protective gear can be removed again")
 	holder.queue_free()

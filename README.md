@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.5.0 - proximity voice
+## Current build: v1.6.0 - the full equipment kit
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -33,8 +33,17 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
   doors placed around you. The loud ones are noises the monsters hear, so a
   clank in the next room can pull something off your trail or toward you.
 - **Failing lights** - every facility lamp flickers on its own cycle.
-- **Equipment** - flashlight with a battery that drains, plus shop gear
-  (battery, lens, medkit).
+- **Equipment** - flashlight with a battery that drains, plus shop gear:
+  - **Spare battery** and **focus lens** for the flashlight, **med kit**.
+  - **Walkie-talkie** - crew voices reach you at full volume anywhere.
+  - **Protective gear** - cuts monster damage by 35%, but you move 8% slower.
+  - **Shovel** - left click stuns a monster in front for 2.5 s. Costs stamina
+    and makes a noise the rest of the facility hears.
+  - **Stun device** - left click drops every monster within 6 m for 4 s. Two
+    charges, refilled at the ship.
+  - **Lockpicker** - hold E on a locked door for 2.5 s to pick it open.
+  - **Radar** - a live readout of the nearest monster within 30 m and which way
+    it is.
 - **Menus and settings** - main menu, pause menu, settings that persist to
   `user://settings.cfg` (resolution, fullscreen, vsync, shadows, fog distance,
   FOV, mouse sensitivity, volumes, head bob).
@@ -62,7 +71,7 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
 ## Download
 
-Grab `voidshift-v1.5.0-windows.zip` from the
+Grab `voidshift-v1.6.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the
@@ -83,6 +92,7 @@ install.
 | Interact / pick up | E |
 | Drop held item | Q |
 | Talk (hold) | V |
+| Swing / stun | Left click |
 | Flashlight | F |
 | Scan | Tab |
 | Pause / settings | Esc |

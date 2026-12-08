@@ -20,6 +20,7 @@ var prompt_label: Label
 var held_label: Label
 var fps_label: Label
 var voice_label: Label
+var radar_label: Label
 var _voice_t := 0.0
 var notice_box: VBoxContainer
 var vignette: ColorRect
@@ -105,6 +106,11 @@ func _build() -> void:
 	fps_label.align = Label.ALIGN_RIGHT
 	root.add_child(fps_label)
 
+	radar_label = UIKit.label("", 15, UIKit.ACCENT, true)
+	radar_label.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 44)
+	radar_label.visible = false
+	root.add_child(radar_label)
+
 	voice_label = UIKit.label("VOICE  OFFLINE", 15, UIKit.TEXT_DIM, true)
 	voice_label.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 22)
 	root.add_child(voice_label)
@@ -151,6 +157,40 @@ func _refresh_economy() -> void:
 	credits_label.text = "CREDITS %d" % GameState.credits
 	days_label.text = "DAYS LEFT %d" % GameState.days_left
 
+# Which way a monster is, relative to where you are looking. Public so the
+# tests can check the readout without a live monster.
+static func radar_bearing(rel: Vector3) -> String:
+	if abs(rel.x) > abs(rel.z):
+		return "RIGHT" if rel.x > 0.0 else "LEFT"
+	return "AHEAD" if rel.z < 0.0 else "BEHIND"
+
+func _update_radar() -> void:
+	if radar_label == null:
+		return
+	if GameState.equipment_count("radar") <= 0 or world == null or world.player == null or world.monsters == null:
+		radar_label.visible = false
+		return
+	var origin: Vector3 = world.player.global_transform.origin
+	var best = null
+	var best_d := 1e9
+	var count := 0
+	for m in world.monsters:
+		if not is_instance_valid(m):
+			continue
+		var d: float = m.global_transform.origin.distance_to(origin)
+		if d > 30.0:
+			continue
+		count += 1
+		if d < best_d:
+			best_d = d
+			best = m
+	radar_label.visible = true
+	if best == null:
+		radar_label.text = "RADAR  CLEAR"
+		return
+	var rel: Vector3 = world.player.global_transform.xform_inv(best.global_transform.origin)
+	radar_label.text = "RADAR  %.1f m %s  %d IN RANGE" % [best_d, radar_bearing(rel), count]
+
 # Voice status: mic state plus the level of the loudest crewmate frame heard
 # in the last moment, so a player can tell a dead mic from a quiet crewmate.
 func _process(delta: float) -> void:
@@ -158,6 +198,7 @@ func _process(delta: float) -> void:
 	if _voice_t < 0.2:
 		return
 	_voice_t = 0.0
+	_update_radar()
 	if voice_label == null or world == null:
 		return
 	var v = world.get_node_or_null("Voice")
