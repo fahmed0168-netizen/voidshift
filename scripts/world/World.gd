@@ -68,6 +68,7 @@ func _setup_net() -> void:
 		Net.my_id = get_tree().get_network_unique_id()
 	Net.connect("state_received", self, "_on_net_state")
 	Net.connect("roster_changed", self, "_on_net_roster")
+	Net.connect("scrap_taken", self, "net_remove_scrap")
 	_net_sync = load("res://scripts/net/NetSync.gd").new()
 	_net_sync.name = "NetSync"
 	_net_sync.world = self
@@ -358,7 +359,33 @@ func _spawn_scrap(moon: Dictionary) -> void:
 		item.translation = point + facility_offset + Vector3(0, 0.35, 0)
 		add_child(item)
 		item.setup(entry, value)
+		item.net_id = scrap_items.size()
+		item.world_ref = self
 		scrap_items.append(item)
+
+# Loot is spawned from the shared seed on every machine, so an item's index is
+# the same everywhere. One salvager taking it removes it for the whole crew.
+func on_scrap_taken(item) -> void:
+	if item == null or not is_instance_valid(item):
+		return
+	var id = int(item.net_id)
+	_remove_scrap(id)
+	if not Net.active():
+		return
+	if Net.is_host:
+		Net.announce_scrap_taken(id)
+	else:
+		Net.rpc_id(1, "net_scrap_taken", id)
+
+func net_remove_scrap(id: int) -> void:
+	_remove_scrap(id)
+
+func _remove_scrap(id: int) -> void:
+	for s in scrap_items:
+		if is_instance_valid(s) and int(s.net_id) == id:
+			s.queue_free()
+			scrap_items.erase(s)
+			return
 
 func _spawn_monsters() -> void:
 	monsters = []

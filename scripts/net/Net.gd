@@ -12,6 +12,7 @@ signal join_result(ok, message)
 signal public_ip_found(ip)
 signal lan_updated
 signal state_received(id, pos, yaw)
+signal scrap_taken(id)
 signal seed_received(value)
 
 const GAME_PORT := 47811
@@ -161,6 +162,17 @@ func broadcast_state(pos: Vector3, yaw: float) -> void:
 		rpc_unreliable("net_state", my_id, pos, yaw)
 	else:
 		rpc_unreliable_id(1, "net_state", my_id, pos, yaw)
+
+# --- Shared loot --------------------------------------------------------------
+
+func announce_scrap_taken(id: int) -> void:
+	if is_host:
+		rpc("net_scrap_taken", id)
+
+remote func net_scrap_taken(id: int) -> void:
+	if is_host:
+		rpc("net_scrap_taken", id)
+	emit_signal("scrap_taken", id)
 
 # --- Shared ship hold ---------------------------------------------------------
 

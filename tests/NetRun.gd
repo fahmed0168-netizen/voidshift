@@ -38,6 +38,21 @@ func _run():
 	add_child(world)
 	for i in range(20):
 		yield(get_tree(), "idle_frame")
+	world.launch(0)
+	for i in range(30):
+		yield(get_tree(), "idle_frame")
+	print("%s LOOT before=%d" % [mode.to_upper(), world.scrap_items.size()])
+	if mode == "host" and world.scrap_items.size() > 0:
+		world.on_scrap_taken(world.scrap_items[0])
+	elif mode == "client" and world.scrap_items.size() > 1:
+		world.on_scrap_taken(world.scrap_items[1])
+	# Barrier: both sides settle at 18 once each crew member's removal has
+	# reached the other machine.
+	var waited = 0
+	while world.scrap_items.size() > 18 and waited < 400:
+		yield(get_tree(), "idle_frame")
+		waited += 1
+	print("%s LOOT after=%d waited=%d" % [mode.to_upper(), world.scrap_items.size(), waited])
 	var p = world.player
 	for i in range(40):
 		p.global_transform.origin = p.global_transform.origin + Vector3(0.02, 0, 0)

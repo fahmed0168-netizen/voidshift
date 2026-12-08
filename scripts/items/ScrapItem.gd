@@ -11,6 +11,8 @@ var held = false
 var deposited = false
 var holder = null
 var _hold_target = Transform()
+var net_id = -1
+var world_ref = null
 
 func setup(type_entry: Dictionary, rolled_value: int) -> void:
 	entry = type_entry
@@ -93,6 +95,9 @@ func interact(player) -> void:
 	if deposited or held:
 		return
 	player.pick_up(self)
+	# Tell the crew this one is gone, so nobody else picks up a ghost.
+	if world_ref != null:
+		world_ref.on_scrap_taken(self)
 
 func hold(player, target: Transform) -> void:
 	held = true
