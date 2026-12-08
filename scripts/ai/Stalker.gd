@@ -31,54 +31,55 @@ func _build_body() -> void:
 	if lib != null:
 		skin = lib.mats.get("monster_skin", null)
 		eye = lib.mats.get("monster_eye", null)
-	# torso
-	var torso = MeshInstance.new()
-	var box = CubeMesh.new()
-	box.size = Vector3(0.62, 1.15, 0.42)
-	torso.mesh = box
-	torso.translation = Vector3(0, 1.15, 0)
-	if skin != null:
-		torso.material_override = skin
-	add_child(torso)
-	# head
-	var head_mesh = MeshInstance.new()
-	var sphere = SphereMesh.new()
-	sphere.radius = 0.24
-	sphere.height = 0.5
-	head_mesh.mesh = sphere
-	head_mesh.translation = Vector3(0, 1.95, 0)
-	if skin != null:
-		head_mesh.material_override = skin
-	add_child(head_mesh)
-	# eyes
-	for sx in [-0.09, 0.09]:
+	# Silhouette first: the body is a stack of tapered segments that lean
+	# forward, not one rectangle. Wide at the shoulders, pinched at the waist,
+	# narrow hips, so the outline reads as a creature at any distance.
+	_seg(skin, Vector3(0.78, 0.30, 0.46), Vector3(0, 1.62, -0.02), Vector3(-14, 0, 0))
+	_seg(skin, Vector3(0.60, 0.34, 0.40), Vector3(0, 1.34, -0.07), Vector3(-10, 0, 0))
+	_seg(skin, Vector3(0.46, 0.30, 0.34), Vector3(0, 1.06, -0.11), Vector3(-6, 0, 0))
+	_seg(skin, Vector3(0.52, 0.22, 0.36), Vector3(0, 0.86, -0.12), Vector3(0, 0, 0))
+	# Spine ridge along the hunch.
+	for i in range(4):
+		_seg(skin, Vector3(0.09, 0.10, 0.09), Vector3(0.0, 1.28 + 0.13 * float(i), 0.16 - 0.02 * float(i)), Vector3(-20, 0, 0))
+	# Head: pushed forward and down off the shoulders, jaw first.
+	var head = _seg(skin, Vector3(0.30, 0.30, 0.36), Vector3(0, 1.84, -0.20), Vector3(-24, 0, 0))
+	var jaw = _seg(skin, Vector3(0.24, 0.12, 0.20), Vector3(0, 1.73, -0.34), Vector3(-10, 0, 0))
+	# Eyes are the only light on it.
+	for sx in [-0.075, 0.075]:
 		var e = MeshInstance.new()
 		var es = SphereMesh.new()
-		es.radius = 0.045
-		es.height = 0.09
+		es.radius = 0.042
+		es.height = 0.084
 		e.mesh = es
-		e.translation = Vector3(sx, 1.97, -0.2)
+		e.translation = Vector3(sx, 1.85, -0.38)
 		if eye != null:
 			e.material_override = eye
 		add_child(e)
 		detail_nodes.append(e)
-	# arms
-	for sx in [-0.42, 0.42]:
-		var arm = MeshInstance.new()
-		var ab = CubeMesh.new()
-		ab.size = Vector3(0.14, 1.05, 0.14)
-		arm.mesh = ab
-		arm.translation = Vector3(sx, 1.25, 0)
-		if skin != null:
-			arm.material_override = skin
-		add_child(arm)
-	# legs
-	for sx in [-0.16, 0.16]:
-		var leg = MeshInstance.new()
-		var lb = CubeMesh.new()
-		lb.size = Vector3(0.18, 1.1, 0.18)
-		leg.mesh = lb
-		leg.translation = Vector3(sx, 0.55, 0)
-		if skin != null:
-			leg.material_override = skin
-		add_child(leg)
+	# Arms: too long, and the forearm is heavier than the upper arm. The right
+	# arm hangs lower and further out, so the pose is never symmetrical.
+	_seg(skin, Vector3(0.13, 0.52, 0.14), Vector3(-0.42, 1.44, -0.02), Vector3(0, 0, 6))
+	_seg(skin, Vector3(0.19, 0.58, 0.20), Vector3(-0.47, 0.94, -0.05), Vector3(-4, 0, 8))
+	_seg(skin, Vector3(0.13, 0.46, 0.14), Vector3(0.44, 1.40, -0.02), Vector3(0, 0, -4))
+	_seg(skin, Vector3(0.19, 0.66, 0.20), Vector3(0.50, 0.82, -0.06), Vector3(-8, 0, -12))
+	# Hands, low and heavy.
+	_seg(skin, Vector3(0.16, 0.20, 0.14), Vector3(-0.50, 0.56, -0.07), Vector3(-6, 0, 8))
+	_seg(skin, Vector3(0.16, 0.22, 0.14), Vector3(0.54, 0.44, -0.08), Vector3(-10, 0, -12))
+	# Legs: thighs thicker than shins, knees slightly bent.
+	_seg(skin, Vector3(0.22, 0.50, 0.24), Vector3(-0.17, 0.62, -0.05), Vector3(4, 0, 0))
+	_seg(skin, Vector3(0.17, 0.48, 0.18), Vector3(-0.18, 0.20, -0.02), Vector3(-2, 0, 0))
+	_seg(skin, Vector3(0.22, 0.50, 0.24), Vector3(0.17, 0.62, -0.05), Vector3(4, 0, 0))
+	_seg(skin, Vector3(0.17, 0.46, 0.18), Vector3(0.18, 0.19, -0.01), Vector3(-2, 0, 0))
+
+# One segment of the body: a box with its own lean, in the skin material.
+func _seg(mat, size: Vector3, pos: Vector3, rot_deg: Vector3) -> MeshInstance:
+	var m = MeshInstance.new()
+	var b = CubeMesh.new()
+	b.size = size
+	m.mesh = b
+	m.translation = pos
+	m.rotation_degrees = rot_deg
+	if mat != null:
+		m.material_override = mat
+	add_child(m)
+	return m
