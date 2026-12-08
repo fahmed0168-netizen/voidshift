@@ -29,6 +29,18 @@ What has been ruled out:
   because the room lost too much light; 0.7 with metal housings is what shipped
   in 8b6c66e.
 
+Also ruled out since: the light housings (they were the brightest material in the
+room, metal at 0.62 albedo; switched to the ceiling tone in 0e1b596, which cut
+frame p90 from 74 to 56 but left the strips), and leftover trim geometry (repo
+wide, "trim" appears only in its MaterialLibrary definition, no call site).
+
+Identified by eye at full frame size: the strips are wall panels lit to
+saturation by the ceiling lamps, not separate meshes. Same speckled texture as
+the surrounding walls, crisp horizontal edges, at ceiling-top height and near
+floor level, which is where each lamp sits closest to a wall face. Lamps are at
+WALL_H - 0.45 with energy 6.0 and range 11. Fix belongs with the trim step:
+smooth the falloff or cap the wall tops rather than dimming the room.
+
 Next idea, untried: the strips survive a 45% darkening of the room, which points
 at geometry that is lit independently of the room - a mesh with its own
 material override outside the MaterialLibrary keys, or a mesh emitted by
