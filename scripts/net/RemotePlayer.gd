@@ -19,7 +19,14 @@ const TOP_Y = 1.80
 
 const STRIDE_RAD_PER_M = 4.2
 const SWING_MAX = 0.55
-const CROUCH_DROP = 0.32
+# Crouch geometry: the thigh swings forward by CROUCH_HIP and the knee folds by
+# CROUCH_KNEE, which leaves the shin angled back by the same amount, so the feet
+# stay under the body. The drop is worked out from those angles and the leg
+# lengths instead of being guessed, which is what put the feet in the air before.
+const THIGH_LEN = 0.44
+const CALF_LEN = 0.40
+const CROUCH_HIP = 0.65
+const CROUCH_KNEE = 1.30
 
 var target_pos = Vector3.ZERO
 var target_yaw = 0.0
@@ -37,6 +44,7 @@ var _body = null          # everything above the hips, drops when crouching
 var _hips = null          # root of the figure, bobs with the stride
 var _hip_pivot = []
 var _knee_pivot = []
+var _ankle_pivot = []
 var _shoulder_pivot = []
 var _elbow_pivot = []
 var _item = null
@@ -134,11 +142,21 @@ func _ready():
 		hp.add_child(kn)
 		_knee_pivot.append(kn)
 		_box(kn, Vector3(0.13, 0.40, 0.14), Vector3(0, -0.19, 0), suit)
-		_box(kn, Vector3(0.14, 0.11, 0.25), Vector3(0, -0.40, -0.04), dark)
+		# Ankle pivot, so the boot can stay flat while the shin is angled.
+		var an = Spatial.new()
+		an.translation = Vector3(0, -0.40, 0)
+		kn.add_child(an)
+		_ankle_pivot.append(an)
+		_box(an, Vector3(0.14, 0.11, 0.25), Vector3(0, -0.055, -0.04), dark)
 
 	# The piece of scrap, held in the right glove.
 	_item = _box(_elbow_pivot[1], Vector3(0.26, 0.20, 0.30), Vector3(0, -0.38, -0.04), _mat(Color(0.78, 0.52, 0.22), 0.65))
 	_item.visible = false
+
+func _crouch_drop() -> float:
+	var thigh = CROUCH_HIP
+	var shin = CROUCH_KNEE - CROUCH_HIP
+	return THIGH_LEN * (1.0 - cos(thigh)) + CALF_LEN * (1.0 - cos(shin))
 
 func _mat(c: Color, rough: float):
 	var m = SpatialMaterial.new()
@@ -196,12 +214,16 @@ func _animate(delta: float, step_len: float) -> void:
 	var swing = sin(_phase) * SWING_MAX * amp
 	# Legs: hips swing, knees fold on the back half of the stride.
 	if _hip_pivot.size() == 2:
-		_hip_pivot[0].rotation.x = swing - 0.45 * _crouch_mix
-		_hip_pivot[1].rotation.x = -swing - 0.45 * _crouch_mix
+		_hip_pivot[0].rotation.x = swing - CROUCH_HIP * _crouch_mix
+		_hip_pivot[1].rotation.x = -swing - CROUCH_HIP * _crouch_mix
 		var fold_l = max(0.0, -sin(_phase)) * 0.75 * amp
 		var fold_r = max(0.0, sin(_phase)) * 0.75 * amp
-		_knee_pivot[0].rotation.x = -(fold_l - 0.90 * _crouch_mix)
-		_knee_pivot[1].rotation.x = -(fold_r - 0.90 * _crouch_mix)
+		_knee_pivot[0].rotation.x = -(fold_l - CROUCH_KNEE * _crouch_mix)
+		_knee_pivot[1].rotation.x = -(fold_r - CROUCH_KNEE * _crouch_mix)
+		# Feet: keep the boots level against the ground instead of following the shin.
+		for i in range(2):
+			var total = _hip_pivot[i].rotation.x + _knee_pivot[i].rotation.x
+			_ankle_pivot[i].rotation.x = clamp(-total * 0.9, -0.75, 0.75)
 
 	# Arms: counter-swing, or reach forward when carrying something.
 	if _shoulder_pivot.size() == 2:
@@ -219,7 +241,7 @@ func _animate(delta: float, step_len: float) -> void:
 	# Body: drop for a crouch, lean forward, and bob twice per stride.
 	if _hips != null:
 		var bob = abs(sin(_phase)) * 0.025 * amp
-		_hips.translation.y = HIP_Y - CROUCH_DROP * _crouch_mix - bob
+		_hips.translation.y = HIP_Y - _crouch_drop() * _crouch_mix - bob
 	if _body != null:
 		_body.rotation.x = -0.12 * _crouch_mix
 	if _item != null:

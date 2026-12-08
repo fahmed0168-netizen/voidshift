@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.11.0 - crewmates are real characters
+## Current build: v1.12.0 - crewmates at human proportions
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -118,7 +118,7 @@ only as a worst-case guard.
 
 ## Download
 
-Grab `voidshift-v1.11.0-windows.zip` from the
+Grab `voidshift-v1.12.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the
@@ -181,18 +181,20 @@ are in [LICENSE-ASSETS.md](LICENSE-ASSETS.md).
 
 ## Crewmates
 
-Other players are drawn with a rigged humanoid model, not a placeholder body:
-`assets/characters/worker/Worker_Male.gltf`, the Quaternius "Ultimate Animated
-Character Pack" worker (CC0, see the licence file next to it). It has a 23-bone
-skeleton, a hard hat, a work vest and boots, and it is driven by the clips that
-ship in the file: Idle, Walk, Walk_Carry.
+Other players are drawn as a human-proportioned salvager built from the same box
+geometry as the rest of the game: 1.80 m tall, head about an eighth of the height,
+dark work overalls, a chest rig with shoulder straps, an air scrubber backpack,
+boots, gloves, a faceplate and a hard hat with a brim and a head lamp. No
+downloaded model, so nothing here depends on a third-party licence.
 
-- Moving plays Walk, and a run is the same clip played faster (the pack has no
-  run clip; the speed multiplier is reported in the code).
-- Carrying anything plays Walk_Carry and shows a scrap box at the right fist.
-- Crouching drops the body and leans the torso, because the pack has no crouch
-  clip either.
-- A head lamp rides the head bone and lights what the crewmate is looking at.
+- Walking swings the hips and folds the knees on the back half of the stride,
+  with the arms counter-swinging and a small body bob.
+- Crouching drops the hips by the amount the bent legs actually shorten (worked
+  out from the thigh and calf lengths), leans the torso, and keeps the boots flat
+  on the ground through an ankle pivot.
+- Carrying anything reaches the arms forward and puts a scrap box in the right
+  glove.
+- The head lamp lights whatever the crewmate is facing.
 
 The crouch flag and the carried item's name travel in the net state next to the
 position and yaw, so what you see on another machine is what they are doing.

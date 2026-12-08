@@ -86,6 +86,9 @@ func _run():
 	print('carry shoulder=', crew._shoulder_pivot[1].rotation.x, ' item=', _item_vis())
 	_save('shot23_crew_carry.png')
 
+	# Side-on for the crouch, so the leg bend is not hidden behind the body.
+	cam.translation = Vector3(-0.2, 1.25, 2.9)
+	cam.look_at(Vector3(-0.2, 0.75, 0), Vector3(0, 1, 0))
 	_place(Vector3(-0.2, 0.0, 0.0), yaw)
 	for i in range(30):
 		crew.set_target(Vector3(-0.2, 0.0, 0.0), yaw, true, 'Welding Rig')
