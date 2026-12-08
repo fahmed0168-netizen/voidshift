@@ -13,6 +13,7 @@ func _init(seed_value: int = 7):
 	mats["ceiling"] = _noise_mat(1.0, 2.2, Color(0.40, 0.40, 0.42), Color(0.22, 0.22, 0.24), rng, 0.0)
 	mats["rust"] = _noise_mat(0.85, 3.0, Color(0.55, 0.33, 0.20), Color(0.28, 0.16, 0.10), rng, 0.1)
 	mats["metal"] = _noise_mat(0.35, 4.0, Color(0.62, 0.64, 0.66), Color(0.38, 0.39, 0.42), rng, 0.15)
+	mats["trim"] = _noise_mat(0.5, 3.2, Color(0.34, 0.35, 0.36), Color(0.18, 0.18, 0.19), rng, 0.08)
 	mats["door"] = _noise_mat(0.4, 2.0, Color(0.55, 0.58, 0.62), Color(0.32, 0.34, 0.36), rng, 0.1)
 	mats["ground"] = _noise_mat(1.0, 6.0, Color(0.34, 0.32, 0.30), Color(0.16, 0.15, 0.14), rng, 0.0)
 	mats["rock"] = _noise_mat(1.0, 3.0, Color(0.40, 0.38, 0.36), Color(0.20, 0.19, 0.18), rng, 0.0)
