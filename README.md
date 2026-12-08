@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.9.0 - the performance pass, culler on
+## Current build: v1.10.0 - performance, measured
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -88,13 +88,19 @@ Measured on one pinned scene (Ashgrave, 3 monsters, inside the facility,
 | build | frame p50 | draw calls | vertices/frame |
 | --- | --- | --- | --- |
 | one merged mesh per level | 254.7 ms | 116 | 390,276 |
-| chunked, culler off | 143.2 ms | 264 | 82,332 |
-| chunked, culler on | 143.8 ms | 205 | 67,464 |
+| 6-cell chunks, culler off | 143.2 ms | 264 | 82,332 |
+| 6-cell chunks, culler on | 143.8 ms | 205 | 67,464 |
+| 9-cell chunks, culler on | 171.7 ms | 155 | 73,836 |
+| 10-cell chunks, culler on | 195.2 ms | 171 | 104,904 |
 
-Against the old build: -83% vertices a frame, -44% frame time, and 77% more draw
-calls (116 -> 205), because one big mesh became many small ones. A 10-cell chunk
-size was measured too: it pulls draw calls back to 171 but costs 197 ms a frame
-and 105k vertices, so 6-cell chunks win.
+Against the old build: -83% vertices a frame and -44% frame time, with 77% more
+draw calls (116 -> 205), because one big mesh became many small ones.
+
+Chunk size was measured as a way to buy the draw calls back, and it does not
+work: bigger chunks cut draw calls (205 -> 155 at 9 cells) but cost frame time
+and vertices, because each surviving chunk is bigger. 6-cell chunks win on the
+two metrics that matter here, so that is what ships. The draw-call regression is
+real and is left visible rather than traded away for a worse frame.
 
 The culler (`scripts/world/Culler.gd`) samples each chunk's bounds on a 3x3x3
 grid and keeps the chunk when any sample projects on screen in front of the
@@ -112,7 +118,7 @@ only as a worst-case guard.
 
 ## Download
 
-Grab `voidshift-v1.9.0-windows.zip` from the
+Grab `voidshift-v1.10.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the
