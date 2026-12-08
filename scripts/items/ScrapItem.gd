@@ -105,10 +105,23 @@ func hold(player, target: Transform) -> void:
 	mode = RigidBody.MODE_KINEMATIC
 	sleeping = false
 	_hold_target = target
+	# Held view model only: normalize by the item's own size, so a two-metre rod
+	# and a circuit board both sit small in the hands instead of filling the
+	# screen. Full size comes back the moment it is dropped.
+	var longest = 0.0
+	for c in get_children():
+		if c is MeshInstance and c.mesh != null:
+			var a = c.mesh.get_aabb()
+			longest = max(longest, max(a.size.x, max(a.size.y, a.size.z)))
+	var s = 1.0
+	if longest > 0.001:
+		s = clamp(0.30 / longest, 0.10, 1.0)
+	scale = Vector3(s, s, s)
 
 func release() -> void:
 	held = false
 	holder = null
+	scale = Vector3(1, 1, 1)
 	mode = RigidBody.MODE_RIGID
 	sleeping = false
 

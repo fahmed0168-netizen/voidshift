@@ -47,6 +47,21 @@ func _run():
 		Input.action_release("move_forward")
 		for k in range(6):
 			yield(get_tree(), "idle_frame")
-		_save("eye_room%d.png" % i)
+		_save("fix_w%d.png" % i)
+	# Held item view: same kind of spot, item in hand, flashlight on.
+	if world.scrap_items.size() > 0:
+		var it = world.scrap_items[0]
+		var t2 = it.global_transform.origin
+		var d2 = Vector3(cos(0.4), 0, sin(0.4)).normalized()
+		var p2 = t2 - d2 * 2.6
+		p2.y = world.player.global_transform.origin.y
+		world.player.teleport(p2, d2)
+		for k in range(8):
+			yield(get_tree(), "idle_frame")
+		world.player.pick_up(it)
+		for k in range(12):
+			yield(get_tree(), "idle_frame")
+		_save("fix_held.png")
+		print("HELD ", it.display_name, " two_handed=", it.two_handed)
 	print("PLAYER flashlight=", world.player.flashlight_on, " items=", world.scrap_items.size())
 	get_tree().quit(0)

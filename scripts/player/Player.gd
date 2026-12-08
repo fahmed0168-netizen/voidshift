@@ -101,9 +101,9 @@ func _build_flashlight() -> void:
 	var lens = 1.3 if GameState.equipment_count("lens") > 0 else 1.0
 	flashlight.spot_range = Consts.FLASHLIGHT_RANGE * lens
 	flashlight.spot_angle = Consts.FLASHLIGHT_ANGLE
-	flashlight.spot_angle_attenuation = 0.8
-	flashlight.spot_attenuation = 1.2
-	flashlight.light_energy = 1.2
+	flashlight.spot_angle_attenuation = 2.2
+	flashlight.spot_attenuation = 1.35
+	flashlight.light_energy = 2.6
 	flashlight.light_color = Color(1.0, 0.96, 0.86)
 	flashlight.light_specular = 0.25
 	flashlight.shadow_enabled = Settings.shadow_enabled()
@@ -300,11 +300,13 @@ func pick_up(item) -> void:
 		return
 	held_item = item
 	var target = Transform()
-	var offset = Vector3(0.22, -0.22, -0.75)
+	# Low and off to the right, angled away from the centre line: the carried
+	# item must never cover the floor you are walking on or the corridor ahead.
+	var offset = Vector3(0.50, -0.52, -0.90)
 	if item.two_handed:
-		offset = Vector3(0.12, -0.34, -0.92)
+		offset = Vector3(0.34, -0.60, -1.04)
 	target.origin = camera.global_transform.origin + camera.global_transform.basis.xform(offset)
-	target.basis = camera.global_transform.basis
+	target.basis = camera.global_transform.basis * Basis(Vector3(0, 1, 0), deg2rad(-22.0)) * Basis(Vector3(0, 0, 1), deg2rad(16.0))
 	item.hold(self, target)
 	AudioDirector.play_at("pickup", global_transform.origin, -6.0, rand_range(0.95, 1.05))
 	emit_signal("held_changed", item)

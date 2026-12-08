@@ -38,7 +38,7 @@ const DROP_IMPULSE := 2.4
 const FLASHLIGHT_MAX_BATTERY := 100.0
 const FLASHLIGHT_DRAIN := 1.35        # % per second
 const FLASHLIGHT_RANGE := 22.0
-const FLASHLIGHT_ANGLE := 26.0
+const FLASHLIGHT_ANGLE := 17.0
 const BATTERY_ITEM_CHARGE := 65.0
 
 # --- economy ---

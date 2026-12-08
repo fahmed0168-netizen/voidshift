@@ -443,14 +443,29 @@ func _add_story_props(level_data: Dictionary, y: float, buckets: Dictionary) -> 
 			var wall_z: float = mid_z + sgn * (float(h) * Consts.CELL * 0.5 - 0.20)
 			var wall_x: float = mid_x + sgn * (float(w) * Consts.CELL * 0.5 - 0.20)
 			var cmb_a: MeshBuilder = _bucket(buckets, Vector2(mid_x / Consts.CELL, (mid_z + sgn * float(h) * 0.5) / Consts.CELL))
-			cmb_a.add_box(Vector3(mid_x, y + 1.86, wall_z), Vector3(span_x, 0.10, 0.10), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
-			cmb_a.add_box(Vector3(mid_x, y + 1.24, wall_z), Vector3(span_x, 0.07, 0.07), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
+			# Thin pale conduit, height varied per wall so the run does not sit at
+			# the same line everywhere, with a clamp every couple of metres.
+			var run_h: float = 1.42 + fmod(abs(mid_x * 7.0 + mid_z * 13.0 + sgn * 3.0), 0.62)
+			var drop_h: float = run_h - 0.42 - fmod(abs(mid_z * 5.0 + mid_x * 3.0), 0.22)
+			cmb_a.add_box(Vector3(mid_x, y + run_h, wall_z), Vector3(span_x, 0.058, 0.058), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+			cmb_a.add_box(Vector3(mid_x, y + drop_h, wall_z), Vector3(span_x, 0.042, 0.042), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+			var clamps_a: int = int(span_x / 1.6)
+			for k in range(clamps_a + 1):
+				var tx: float = -0.5 + float(k) / float(max(1, clamps_a))
+				cmb_a.add_box(Vector3(mid_x + tx * span_x, y + run_h, wall_z - sgn * 0.055), Vector3(0.05, 0.11, 0.10), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
 			for k in range(3):
 				var t: float = (float(k) + 0.5) / 3.0 - 0.5
-				cmb_a.add_box(Vector3(mid_x + t * span_x, y + 1.86, wall_z - sgn * 0.10), Vector3(0.22, 0.26, 0.14), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
-			var cmb_b: MeshBuilder = _bucket(buckets, Vector2((mid_x + sgn * float(w) * 0.5) / Consts.CELL, mid_z / Consts.CELL))
-			cmb_b.add_box(Vector3(wall_x, y + 1.86, mid_z), Vector3(0.10, 0.10, span_z), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
-			cmb_b.add_box(Vector3(wall_x, y + 1.24, mid_z), Vector3(0.07, 0.07, span_z), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
-			for k in range(3):
-				var t2: float = (float(k) + 0.5) / 3.0 - 0.5
-				cmb_b.add_box(Vector3(wall_x - sgn * 0.10, y + 1.86, mid_z + t2 * span_z), Vector3(0.14, 0.26, 0.22), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
+				cmb_a.add_box(Vector3(mid_x + t * span_x, y + run_h, wall_z - sgn * 0.075), Vector3(0.20, 0.24, 0.12), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
+			# Only one of the two side walls carries a run, so the room is not
+			# banded at the same height on every face.
+			if sgn > 0.0:
+				var cmb_b: MeshBuilder = _bucket(buckets, Vector2((mid_x + sgn * float(w) * 0.5) / Consts.CELL, mid_z / Consts.CELL))
+				var run_h2: float = 1.50 + fmod(abs(mid_z * 11.0 + mid_x * 2.0), 0.55)
+				cmb_b.add_box(Vector3(wall_x, y + run_h2, mid_z), Vector3(0.058, 0.058, span_z), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+				var clamps_b: int = int(span_z / 1.6)
+				for k in range(clamps_b + 1):
+					var tz: float = -0.5 + float(k) / float(max(1, clamps_b))
+					cmb_b.add_box(Vector3(wall_x - sgn * 0.055, y + run_h2, mid_z + tz * span_z), Vector3(0.10, 0.11, 0.05), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
+				for k in range(2):
+					var t2: float = (float(k) + 0.5) / 2.0 - 0.5
+					cmb_b.add_box(Vector3(wall_x - sgn * 0.075, y + run_h2, mid_z + t2 * span_z), Vector3(0.12, 0.24, 0.20), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
