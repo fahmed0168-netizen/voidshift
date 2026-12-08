@@ -20,6 +20,11 @@ var velocity = Vector3.ZERO
 var attack_cooldown = 0.0
 var think_timer = 0.0
 var stun_time = 0.0
+# Small parts (eyes, hands) are dropped past this distance: they cost nothing to
+# look at from across a room and nothing to skip.
+var detail_nodes = []
+var lod_distance = 12.0
+var _lod_t = 0.0
 
 # tuning (overridden by subclasses)
 var move_speed = 2.0
@@ -107,6 +112,7 @@ func _physics_process(delta):
 	if not active or world == null or world.player == null:
 		velocity = Vector3.ZERO
 		return
+	_update_lod(delta)
 	if stun_time > 0.0:
 		stun_time = max(0.0, stun_time - delta)
 		velocity = Vector3.ZERO
@@ -118,6 +124,16 @@ func _physics_process(delta):
 		think_timer = Consts.AI_TICK_INTERVAL
 		_think(delta)
 	_move(delta)
+
+func _update_lod(delta: float) -> void:
+	_lod_t += delta
+	if _lod_t < 0.25 or world == null or world.player == null:
+		return
+	_lod_t = 0.0
+	var far: bool = global_transform.origin.distance_to(world.player.global_transform.origin) > lod_distance
+	for n in detail_nodes:
+		if is_instance_valid(n):
+			n.visible = not far
 
 func _think(_delta) -> void:
 	var player = world.player

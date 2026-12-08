@@ -7,7 +7,7 @@ whatever is inside finds you.
 Built with **Godot 3.5.3** (GLES2 renderer) so it runs on old hardware. The
 whole thing is generated in code: no imported art, no third-party assets.
 
-## Current build: v1.7.0 - the mimic and the brute
+## Current build: v1.8.0 - the performance pass
 
 Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
 
@@ -74,9 +74,39 @@ Playable solo end to end: land, loot, sell, meet quota, die, or get fired.
   terminal shows the same hold, the same weight and the same value. Selling is
   the host's call and the credits sync to the crew.
 
+## Performance
+
+The facility is built in chunks of 6x6 cells instead of one merged mesh per
+level, and a culler drops every chunk that is outside the camera frustum or
+further away than the fog. Monsters drop their detail meshes (eyes) past 12 m,
+and their think ticks are staggered so a room full of them does not think on the
+same frame.
+
+Measured on one pinned scene (Ashgrave, 3 monsters, inside the facility,
+1280x720, software GL) with the probe in `tests/PerfProbe.gd`:
+
+| build | frame p50 | draw calls | vertices/frame |
+| --- | --- | --- | --- |
+| one merged mesh per level | 254.7 ms | 116 | 390,276 |
+| chunked, culling off | 144.5 ms | 261 | 79,848 |
+| chunked, culling on | 134.4 ms | 125 | 32,040 |
+
+So culling takes the same scene from 390k to 32k vertices a frame (-92%) and
+from 254.7 ms to 134.4 ms (-47%). Draw calls are flat: splitting the merged mesh
+into chunks raises them, and the culler takes them back down to where they were.
+
+**These are software-renderer numbers from a container, not a prediction for a
+real GPU.** Frame time on llvmpipe is dominated by rasterisation, so the honest
+reading is the shape of the change (far fewer vertices, same draw calls), not the
+absolute milliseconds. Nothing here has run on real Windows hardware.
+
+The AI budget with 3 monsters measures 0.5-0.9 ms of physics a frame; the
+staggered think ticks make no measurable difference at that scale and are kept
+only as a worst-case guard.
+
 ## Download
 
-Grab `voidshift-v1.7.0-windows.zip` from the
+Grab `voidshift-v1.8.0-windows.zip` from the
 [releases page](https://github.com/fahmed0168-netizen/voidshift/releases).
 
 Unzip it and run `voidshift.exe`. Keep `voidshift.pck` in the same folder as the

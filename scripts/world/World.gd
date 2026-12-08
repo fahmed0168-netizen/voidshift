@@ -4,6 +4,7 @@ const MoonDefs = preload("res://scripts/world/MoonDefs.gd")
 const SurfaceBuilder = preload("res://scripts/world/SurfaceBuilder.gd")
 const ShipBuilder = preload("res://scripts/world/ShipBuilder.gd")
 const FacilityBuilder = preload("res://scripts/world/FacilityBuilder.gd")
+const Culler = preload("res://scripts/world/Culler.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 const FacilityGenerator = preload("res://scripts/world/FacilityGenerator.gd")
 const ScrapDatabase = preload("res://scripts/items/ScrapDatabase.gd")
@@ -16,6 +17,7 @@ var materials
 var ship: ShipBuilder
 var surface: SurfaceBuilder
 var facility: FacilityBuilder
+var culler = null
 var player
 var hud
 var terminal_ui
@@ -37,6 +39,7 @@ const MONSTER_SCRIPTS := {
 }
 
 var moon_index = 0
+var last_gen_seed = 0
 var ambience = null
 var player_inside = true
 var facility_offset = FACILITY_OFFSET
@@ -215,6 +218,7 @@ func launch(index: int) -> void:
 	surface.build(self, materials, moon, self)
 	var generator = FacilityGenerator.new()
 	var gen_seed = _spawn_rng.randi()
+	last_gen_seed = gen_seed
 	var layout = generator.generate(gen_seed, MoonDefs.generator_params(index))
 	print("LAUNCH gen_seed=%d loot_flat=%d rooms=%d" % [gen_seed, (layout.get("loot_flat", []) as Array).size(), (layout.get("levels", [{}])[0].get("rooms", []) as Array).size()])
 	if layout.empty():
@@ -228,6 +232,13 @@ func launch(index: int) -> void:
 	facility.build(self, layout, materials)
 	facility.root.translation = facility_offset
 	facility.root.visible = false
+	# Room-level culling: only the chunks in front of the camera get drawn.
+	culler = Culler.new()
+	culler.name = "Culler"
+	culler.facility_root = facility.root
+	culler.chunks = facility.compute_chunk_bounds()
+	culler.camera = player.camera
+	add_child(culler)
 	facility.connect("exit_used", self, "_on_facility_exit")
 	_spawn_scrap(moon)
 	_spawn_monsters()
@@ -416,6 +427,9 @@ func _spawn_monsters() -> void:
 		monster.translation = point + facility_offset + Vector3(0, 0.1, 0)
 		add_child(monster)
 		monster.setup(self, facility.nav, facility_offset)
+		# Stagger the think ticks so a room full of monsters does not all think
+		# on the same frame.
+		monster.think_timer = Consts.AI_TICK_INTERVAL * (float(count) / float(max(1, facility.monster_points.size())))
 		monster.active = false
 		monster.visible = false
 		monsters.append(monster)

@@ -27,6 +27,10 @@ var rng = RandomNumberGenerator.new()
 var entrance_world = Vector3.ZERO
 var exit_world = Vector3.ZERO
 var room_centres = []
+# Geometry is merged per chunk of cells rather than per level, so the culler can
+# drop whole rooms that are behind you instead of drawing the entire facility.
+var chunks = []
+const CHUNK_CELLS := 6
 var triangles = 0
 
 func build(parent: Node, layout_data: Dictionary, materials: MaterialLibrary) -> void:
@@ -44,11 +48,56 @@ func build(parent: Node, layout_data: Dictionary, materials: MaterialLibrary) ->
 	_build_lights()
 	_collect_points()
 
+func _bucket(buckets: Dictionary, cell: Vector2) -> MeshBuilder:
+	var key = Vector2(floor(cell.x / CHUNK_CELLS), floor(cell.y / CHUNK_CELLS))
+	if not buckets.has(key):
+		buckets[key] = MeshBuilder.new()
+	return buckets[key]
+
+# The bounds the culler tests against the camera frustum.
+func compute_chunk_bounds() -> Array:
+	var out = []
+	for chunk in chunks:
+		if not is_instance_valid(chunk):
+			continue
+		# The chunk was added this frame, so its global transform is still stale
+		# until it is forced to update. Without this every bound lands at the
+		# origin and the culler hides the whole facility.
+		chunk.force_update_transform()
+		var box = AABB()
+		var first = true
+		var stack = []
+		stack.append(chunk)
+		while not stack.empty():
+			var node = stack.pop_back()
+			for c in node.get_children():
+				if c is Spatial:
+					stack.append(c)
+			if not (node is MeshInstance):
+				continue
+			var mi = node as MeshInstance
+			mi.force_update_transform()
+			var local = mi.get_aabb()
+			var g: Transform = mi.global_transform
+			var p: Vector3 = g.xform(local.position)
+			var q: Vector3 = g.xform(local.position + local.size)
+			var b = AABB(Vector3(min(p.x, q.x), min(p.y, q.y), min(p.z, q.z)), Vector3(abs(q.x - p.x), abs(q.y - p.y), abs(q.z - p.z)))
+			if first:
+				box = b
+				first = false
+			else:
+				box = box.merge(b)
+		if first:
+			box = AABB(chunk.global_transform.origin, Vector3(2, 3, 2))
+		out.append({"node": chunk, "aabb": box})
+	return out
+
 func _build_level(level_data: Dictionary) -> void:
 	var index: int = int(level_data["index"])
 	var cells: Dictionary = level_data["cells"]
 	var y: float = nav.level_y(index)
 	var mb = MeshBuilder.new()
+	var buckets = {}
 	for cell in cells.keys():
 		var type: int = int(cells[cell])
 		if type == FacilityGenerator.Cell.SOLID:
@@ -56,9 +105,10 @@ func _build_level(level_data: Dictionary) -> void:
 		var cx: float = cell.x * Consts.CELL + Consts.CELL * 0.5
 		var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
 		var is_stair = type == FacilityGenerator.Cell.STAIR
+		var cmb: MeshBuilder = _bucket(buckets, cell)
 		if not is_stair:
-			mb.add_box(Vector3(cx, y - FLOOR_THICK * 0.5, cz), Vector3(Consts.CELL, FLOOR_THICK, Consts.CELL), "floor", 1.0, MeshBuilder.ALL_FACES, true)
-			mb.add_box(Vector3(cx, y + Consts.WALL_H + 0.1, cz), Vector3(Consts.CELL, 0.2, Consts.CELL), "ceiling", 1.0, MeshBuilder.ALL_FACES, true)
+			cmb.add_box(Vector3(cx, y - FLOOR_THICK * 0.5, cz), Vector3(Consts.CELL, FLOOR_THICK, Consts.CELL), "floor", 1.0, MeshBuilder.ALL_FACES, true)
+			cmb.add_box(Vector3(cx, y + Consts.WALL_H + 0.1, cz), Vector3(Consts.CELL, 0.2, Consts.CELL), "ceiling", 1.0, MeshBuilder.ALL_FACES, true)
 		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			var n: Vector2 = cell + d
 			if cells.has(n) and int(cells[n]) != FacilityGenerator.Cell.SOLID:
@@ -66,19 +116,25 @@ func _build_level(level_data: Dictionary) -> void:
 			var centre = Vector3(cx + d.x * Consts.CELL * 0.5, y + Consts.WALL_H * 0.5, cz + d.y * Consts.CELL * 0.5)
 			var size = Vector3(Consts.WALL_T, Consts.WALL_H, Consts.CELL) if d.x != 0 else Vector3(Consts.CELL, Consts.WALL_H, Consts.WALL_T)
 			var mat = "wall" if rng.randf() > 0.22 else "rust"
-			mb.add_box(centre, size, mat, 1.0, MeshBuilder.ALL_FACES, true)
+			cmb.add_box(centre, size, mat, 1.0, MeshBuilder.ALL_FACES, true)
 	var level_root = Spatial.new()
 	level_root.name = "Level%d" % index
 	root.add_child(level_root)
-	mb.commit(level_root, mats.mats)
-	mb.commit_collision(level_root)
-	triangles += mb.tri_count
+	for key in buckets.keys():
+		var cmb2: MeshBuilder = buckets[key]
+		var chunk = Spatial.new()
+		chunk.name = "Chunk_%d_%d" % [int(key.x), int(key.y)]
+		level_root.add_child(chunk)
+		cmb2.commit(chunk, mats.mats)
+		cmb2.commit_collision(chunk)
+		triangles += cmb2.tri_count
+		chunks.append(chunk)
 	_add_room_dressing(level_data, level_root, y)
 
 func _add_room_dressing(level_data: Dictionary, level_root: Spatial, y: float) -> void:
 	# Crates, barrels and pipes: cheap boxes that make a room read as a place
 	# people worked in, without extra draw calls.
-	var mb = MeshBuilder.new()
+	var buckets = {}
 	for room in level_data["rooms"]:
 		var r: Dictionary = room
 		var crates: int = 2 + int(r["w"]) * int(r["h"]) / 10
@@ -93,15 +149,21 @@ func _add_room_dressing(level_data: Dictionary, level_root: Spatial, y: float) -
 			var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
 			var s: float = rng.randf_range(0.5, 1.1)
 			var off = Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-1.1, 1.1))
-			mb.add_box(Vector3(cx, y + s * 0.5, cz) + off, Vector3(s, s, s), "rust" if rng.randf() > 0.5 else "metal", 1.0, MeshBuilder.ALL_FACES, true)
+			_bucket(buckets, cell).add_box(Vector3(cx, y + s * 0.5, cz) + off, Vector3(s, s, s), "rust" if rng.randf() > 0.5 else "metal", 1.0, MeshBuilder.ALL_FACES, true)
 		if rng.randf() < 0.5:
 			var cx2: float = (int(r["x"]) + int(r["w"]) * 0.5) * Consts.CELL
 			var cz2: float = (int(r["y"]) + int(r["h"]) * 0.5) * Consts.CELL
 			var len_x: float = int(r["w"]) * Consts.CELL * 0.8
-			mb.add_box(Vector3(cx2, y + Consts.WALL_H - 0.35, cz2), Vector3(len_x, 0.16, 0.16), "metal", 1.0, MeshBuilder.ALL_FACES, false)
-	if mb.tri_count > 0:
-		mb.commit(level_root, mats.mats)
-		triangles += mb.tri_count
+			_bucket(buckets, Vector2(cx2 / Consts.CELL, cz2 / Consts.CELL)).add_box(Vector3(cx2, y + Consts.WALL_H - 0.35, cz2), Vector3(len_x, 0.16, 0.16), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+	for key in buckets.keys():
+		var dmb: MeshBuilder = buckets[key]
+		if dmb.tri_count <= 0:
+			continue
+		var target = level_root.get_node_or_null("Chunk_%d_%d" % [int(key.x), int(key.y)])
+		if target == null:
+			continue
+		dmb.commit(target, mats.mats)
+		triangles += dmb.tri_count
 
 func _build_stairs() -> void:
 	for level_data in layout["levels"]:

@@ -58,6 +58,7 @@ func _build_body() -> void:
 		if eye != null:
 			e.material_override = eye
 		add_child(e)
+		detail_nodes.append(e)
 	for sx in [-0.68, 0.68]:
 		var arm = MeshInstance.new()
 		var ab = CubeMesh.new()

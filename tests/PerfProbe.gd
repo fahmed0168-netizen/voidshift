@@ -1,19 +1,21 @@
 extends Node
-# Measures a real facility run: frame times, draw calls, objects and primitives
-# per frame. This is the baseline the performance pass is judged against, so it
-# prints raw numbers rather than a verdict.
+# Measures a real facility run twice, on the same scene and the same camera:
+# once with room culling off (everything drawn) and once with it on. The two
+# halves are the before/after for the performance pass, so the scene is pinned
+# to a fixed seed instead of drifting between runs.
 
 var world = null
+var _guard = null
 
 func _ready():
 	world = load("res://scenes/World.tscn").instance()
 	add_child(world)
-	var guard = Timer.new()
-	guard.wait_time = 60.0
-	guard.one_shot = true
-	guard.connect("timeout", self, "_bail")
-	add_child(guard)
-	guard.start()
+	_guard = Timer.new()
+	_guard.wait_time = 120.0
+	_guard.one_shot = true
+	_guard.connect("timeout", self, "_bail")
+	add_child(_guard)
+	_guard.start()
 	call_deferred("_run")
 
 func _bail():
@@ -27,32 +29,33 @@ func _pct(sorted_vals: Array, p: float) -> float:
 	var i = int(clamp(p * (sorted_vals.size() - 1), 0, sorted_vals.size() - 1))
 	return float(sorted_vals[i])
 
-func _run():
-	yield(get_tree(), "idle_frame")
-	var t0 = OS.get_ticks_usec()
-	world.launch(2)
-	var gen_ms = (OS.get_ticks_usec() - t0) / 1000.0
-	for i in range(15):
-		yield(get_tree(), "idle_frame")
-	world.enter_facility(false)
-	for i in range(40):
-		yield(get_tree(), "idle_frame")
-	var frames = []
+func _avg(values: Array) -> float:
+	if values.empty():
+		return 0.0
+	var s = 0.0
+	for v in values:
+		s += float(v)
+	return s / float(values.size())
+
+func _sample(label: String, frames: int) -> void:
+	var times = []
 	var draws = []
 	var objs = []
 	var prims = []
+	var phys = []
 	var prev = OS.get_ticks_usec()
-	for i in range(150):
+	for i in range(frames):
 		yield(get_tree(), "idle_frame")
 		var now = OS.get_ticks_usec()
-		frames.append((now - prev) / 1000.0)
+		times.append((now - prev) / 1000.0)
 		prev = now
-		if i % 12 == 0:
+		phys.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+		if i % 10 == 0:
 			draws.append(int(Performance.get_monitor(Performance.RENDER_DRAW_CALLS_IN_FRAME)))
 			objs.append(int(Performance.get_monitor(Performance.RENDER_OBJECTS_IN_FRAME)))
 			prims.append(int(Performance.get_monitor(Performance.RENDER_VERTICES_IN_FRAME)))
-	var sorted_frames = frames.duplicate()
-	sorted_frames.sort()
+	var sorted_times = times.duplicate()
+	sorted_times.sort()
 	var sum_draw = 0
 	var sum_obj = 0
 	var sum_prim = 0
@@ -63,25 +66,36 @@ func _run():
 	for v in prims:
 		sum_prim += v
 	var n = max(1, draws.size())
-	print("PERF gen_ms=%.1f monsters=%d" % [gen_ms, world.monsters.size()])
-	print("PERF frame_ms p50=%.2f p95=%.2f max=%.2f avg=%.2f" % [_pct(sorted_frames, 0.5), _pct(sorted_frames, 0.95), sorted_frames[sorted_frames.size() - 1], _avg(frames)])
-	print("PERF draw_calls avg=%d  objects avg=%d  primitives avg=%d  samples=%d" % [sum_draw / n, sum_obj / n, sum_prim / n, n])
-	print("PERF physics_ms avg=%.2f process_ms avg=%.2f" % [Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
-	# CSV so the numbers can be re-checked later without re-running blind.
-	var f = File.new()
-	if f.open("user://perf_baseline.csv", File.WRITE) == OK:
-		f.store_line("frame_ms")
-		for v in frames:
-			f.store_line("%.3f" % v)
-		f.close()
-		print("PERF csv=user://perf_baseline.csv")
+	print("PERF %s frame_ms p50=%.2f p95=%.2f max=%.2f avg=%.2f" % [label, _pct(sorted_times, 0.5), _pct(sorted_times, 0.95), sorted_times[sorted_times.size() - 1], _avg(times)])
+	print("PERF %s draw_calls=%d objects=%d vertices=%d physics_ms=%.3f" % [label, sum_draw / n, sum_obj / n, sum_prim / n, _avg(phys)])
+
+func _run():
+	yield(get_tree(), "idle_frame")
+	GameState.start_new_run(777001)
+	world.launch(2)
+	for i in range(15):
+		yield(get_tree(), "idle_frame")
+	world.enter_facility(false)
+	for i in range(40):
+		yield(get_tree(), "idle_frame")
+	print("PERF scene gen_seed=%d monsters=%d chunks=%d" % [world.last_gen_seed, world.monsters.size(), world.culler.chunks.size()])
+	world.culler.enabled = false
+	for entry in world.culler.chunks:
+		if is_instance_valid(entry["node"]):
+			entry["node"].visible = true
+	for i in range(10):
+		yield(get_tree(), "idle_frame")
+	yield(_sample("OFF", 150), "completed")
+	world.culler.enabled = true
+	for i in range(10):
+		yield(get_tree(), "idle_frame")
+	yield(_sample("ON ", 150), "completed")
+	for m in world.monsters:
+		if is_instance_valid(m):
+			m.think_timer = 0.0
+	for i in range(10):
+		yield(get_tree(), "idle_frame")
+	yield(_sample("SYNC", 150), "completed")
+	print("PERF culled=%d/%d" % [world.culler.culled, world.culler.chunks.size()])
 	OS.exit_code = 0
 	get_tree().quit(0)
-
-func _avg(values: Array) -> float:
-	if values.empty():
-		return 0.0
-	var s = 0.0
-	for v in values:
-		s += float(v)
-	return s / float(values.size())

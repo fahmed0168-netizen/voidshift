@@ -75,6 +75,16 @@ func _run():
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
 	_save("shot3_facility.png")
+	if world.culler != null:
+		world.culler.enabled = false
+		for entry in world.culler.chunks:
+			if is_instance_valid(entry["node"]):
+				entry["node"].visible = true
+	for i in range(6):
+		yield(get_tree(), "idle_frame")
+	_save("shot3b_nocull.png")
+	if world.culler != null:
+		world.culler.enabled = true
 	# shot11: the mimic out of its disguise, with the brute beside it.
 	var vfwd = -world.player.global_transform.basis.z
 	var mimic = load("res://scripts/ai/Mimic.gd").new()
