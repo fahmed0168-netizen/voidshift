@@ -9,11 +9,14 @@ func _init(seed_value: int = 7):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	mats["floor"] = _noise_mat(0.95, 3.4, Color(0.52, 0.52, 0.54), Color(0.30, 0.30, 0.32), rng, 0.05)
-	mats["wall"] = _noise_mat(0.9, 2.6, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng, 0.0)
+	mats["wall"] = _noise_mat(0.9, 1.1, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng, 0.0)
+	# Two tonal variants, so neighbouring panels are not the same shade.
+	mats["wall_b"] = _noise_mat(0.9, 1.1, Color(0.48, 0.47, 0.43), Color(0.26, 0.25, 0.23), rng, 0.0)
+	mats["wall_c"] = _noise_mat(0.9, 1.1, Color(0.62, 0.61, 0.56), Color(0.38, 0.37, 0.34), rng, 0.0)
 	mats["ceiling"] = _noise_mat(1.0, 2.2, Color(0.40, 0.40, 0.42), Color(0.22, 0.22, 0.24), rng, 0.0)
 	mats["rust"] = _noise_mat(0.85, 3.0, Color(0.55, 0.33, 0.20), Color(0.28, 0.16, 0.10), rng, 0.1)
 	mats["metal"] = _noise_mat(0.35, 4.0, Color(0.62, 0.64, 0.66), Color(0.38, 0.39, 0.42), rng, 0.15)
-	mats["trim"] = _noise_mat(0.5, 3.2, Color(0.34, 0.35, 0.36), Color(0.18, 0.18, 0.19), rng, 0.08)
+	mats["trim"] = _noise_mat(0.8, 3.2, Color(0.19, 0.20, 0.21), Color(0.10, 0.10, 0.11), rng, 0.0)
 	mats["door"] = _noise_mat(0.4, 2.0, Color(0.55, 0.58, 0.62), Color(0.32, 0.34, 0.36), rng, 0.1)
 	mats["ground"] = _noise_mat(1.0, 6.0, Color(0.34, 0.32, 0.30), Color(0.16, 0.15, 0.14), rng, 0.0)
 	mats["rock"] = _noise_mat(1.0, 3.0, Color(0.40, 0.38, 0.36), Color(0.20, 0.19, 0.18), rng, 0.0)

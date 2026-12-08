@@ -115,18 +115,19 @@ func _build_level(level_data: Dictionary) -> void:
 				continue
 			var centre = Vector3(cx + d.x * Consts.CELL * 0.5, y + Consts.WALL_H * 0.5, cz + d.y * Consts.CELL * 0.5)
 			var size = Vector3(Consts.WALL_T, Consts.WALL_H, Consts.CELL) if d.x != 0 else Vector3(Consts.CELL, Consts.WALL_H, Consts.WALL_T)
-			var mat = "wall" if rng.randf() > 0.22 else "rust"
+			# Panels vary in tone, with the odd rusted one, so a wall is never one
+			# flat shade. Trim is darker than any of them: it reads as a shadow
+			# line at the floor and at chest height, and there is none on the
+			# ceiling.
+			var roll = rng.randf()
+			var mat = "wall"
+			if roll > 0.78:
+				mat = "rust"
+			elif roll > 0.52:
+				mat = "wall_b"
+			elif roll > 0.26:
+				mat = "wall_c"
 			cmb.add_box(centre, size, mat, 1.0, MeshBuilder.ALL_FACES, true)
-			# Wall trim: a skirting, a dado rail and a pilaster down the middle of
-			# the panel. Merged into the same chunk mesh, so this costs vertices,
-			# not draw calls, and it stops the walls reading as one flat plane.
-			var along_x = d.x != 0
-			var skirt = Vector3(Consts.WALL_T + 0.05, 0.26, Consts.CELL) if along_x else Vector3(Consts.CELL, 0.26, Consts.WALL_T + 0.05)
-			cmb.add_box(Vector3(centre.x, y + 0.13, centre.z), skirt, "trim", 1.0, MeshBuilder.ALL_FACES, true)
-			var rail = Vector3(Consts.WALL_T + 0.07, 0.09, Consts.CELL) if along_x else Vector3(Consts.CELL, 0.09, Consts.WALL_T + 0.07)
-			cmb.add_box(Vector3(centre.x, y + 1.05, centre.z), rail, "trim", 1.0, MeshBuilder.ALL_FACES, true)
-			var pil = Vector3(Consts.WALL_T + 0.08, Consts.WALL_H, 0.16) if along_x else Vector3(0.16, Consts.WALL_H, Consts.WALL_T + 0.08)
-			cmb.add_box(Vector3(centre.x, y + Consts.WALL_H * 0.5, centre.z), pil, "trim", 1.0, MeshBuilder.ALL_FACES, true)
 	var level_root = Spatial.new()
 	level_root.name = "Level%d" % index
 	root.add_child(level_root)
