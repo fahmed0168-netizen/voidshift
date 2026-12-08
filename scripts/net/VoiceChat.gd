@@ -16,6 +16,9 @@ var last_volume_db := 0.0
 var capture_ok := false
 var talking := false
 var ptt_override := false
+# Set in _ready from the shop: a walkie-talkie carries crew voices at full
+# volume no matter how far apart you are.
+var radio_boost := false
 
 var _record = null
 var _mic = null
@@ -24,6 +27,7 @@ var _t := 0.0
 var _players := {}
 
 func _ready():
+	radio_boost = GameState.equipment_count("walkie") > 0
 	_setup_capture()
 	Net.connect("voice_frame", self, "_on_voice_frame")
 
@@ -54,6 +58,13 @@ func falloff_db(dist: float) -> float:
 		return -80.0
 	var t = (dist - MIN_HEARING) / (MAX_HEARING - MIN_HEARING)
 	return linear2db(max(0.001, 1.0 - t))
+
+# What a frame from this distance actually plays at. Public so the tests can
+# check the radio without a microphone.
+func playback_db(dist: float) -> float:
+	if radio_boost:
+		return 0.0
+	return falloff_db(dist)
 
 func _process(delta):
 	if world == null or not Net.active() or not capture_ok:
@@ -93,7 +104,7 @@ func _on_voice_frame(id: int, data: PoolByteArray) -> void:
 	if id == Net.my_id:
 		return
 	var dist: float = world.player.global_transform.origin.distance_to(_speaker_position(id))
-	var db = falloff_db(dist)
+	var db = playback_db(dist)
 	if db <= -60.0:
 		return
 	last_volume_db = db

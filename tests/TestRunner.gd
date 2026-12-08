@@ -54,6 +54,7 @@ func _run():
 	yield(_test_player_physics(), "completed")
 	var elapsed = OS.get_ticks_msec() - started_ms
 	print("")
+	yield(_test_equipment(), "completed")
 	print("passed: %d   failed: %d   time: %d ms" % [passed, failed, elapsed])
 	if failed > 0:
 		print("failures:")
@@ -327,7 +328,8 @@ func _test_player_physics() -> void:
 	holder.add_child(player)
 	for i in range(40):
 		yield(get_tree(), "physics_frame")
-	print("  probe: y=%.3f collider_y=%.3f shape_h=%.3f radius=%.3f on_floor=%s" % [player.global_transform.origin.y, player.collider.translation.y, player.collider.shape.height, player.collider.shape.radius, str(player.is_on_floor())])
+	var shape_ext = player.collider.shape.extents
+	print("  probe: y=%.3f collider_y=%.3f half_h=%.3f radius=%.3f on_floor=%s" % [player.global_transform.origin.y, player.collider.translation.y, shape_ext.y, shape_ext.x, str(player.is_on_floor())])
 	check(player.is_on_floor(), "player lands on the floor")
 	check(abs(player.global_transform.origin.y - 0.0) < 0.35, "player stands at floor height (y=%.2f)" % player.global_transform.origin.y)
 	# flashlight drain
@@ -343,6 +345,9 @@ func _test_player_physics() -> void:
 	check(player.health < Consts.MAX_HEALTH, "damage reduces health")
 	var died = false
 	player.connect("died", self, "_on_test_died")
+	# The 0.5 s hit-invuln window is real game behaviour; wait it out so this
+	# check tests lethal damage and not the window.
+	player._invuln = 0.0
 	player.take_damage(200.0)
 	check(player.dead, "lethal damage kills the player")
 	holder.queue_free()
@@ -350,3 +355,31 @@ func _test_player_physics() -> void:
 
 func _on_test_died():
 	pass
+
+func _test_equipment() -> void:
+	print("-- equipment")
+	var holder = Spatial.new()
+	add_child(holder)
+	var player = load("res://scripts/player/Player.gd").new()
+	holder.add_child(player)
+	for i in range(6):
+		yield(get_tree(), "physics_frame")
+	var hp0: float = player.health
+	player.take_damage(40.0)
+	var bare_loss: float = hp0 - player.health
+	check(abs(bare_loss - 40.0) < 0.6, "bare damage takes the full amount (%.1f)" % bare_loss)
+	GameState.add_equipment("armor", 1)
+	player._invuln = 0.0
+	var hp1: float = player.health
+	player.take_damage(40.0)
+	var suited_loss: float = hp1 - player.health
+	check(abs(suited_loss - 26.0) < 0.7, "protective gear cuts 40 damage to 65%% (%.1f)" % suited_loss)
+	var voice = load("res://scripts/net/VoiceChat.gd").new()
+	holder.add_child(voice)
+	check(voice.falloff_db(40.0) <= -60.0, "voice is silent at 40 m without a radio (%.1f dB)" % voice.falloff_db(40.0))
+	voice.radio_boost = true
+	check(abs(voice.playback_db(40.0)) < 0.01, "walkie-talkie plays a 40 m voice at full volume (%.1f dB)" % voice.playback_db(40.0))
+	GameState.use_equipment("armor")
+	check(GameState.equipment_count("armor") == 0, "protective gear can be removed again")
+	holder.queue_free()
+	yield(get_tree(), "idle_frame")

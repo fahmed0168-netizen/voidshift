@@ -173,6 +173,8 @@ func _handle_move(delta):
 		carry_weight = float(held_item.mass_kg)
 		carry_two_handed = bool(held_item.two_handed)
 	var weight_factor: float = clamp(1.0 - (carry_weight * Consts.CARRY_PENALTY_PER_KG), 0.45, 1.0)
+	if GameState.equipment_count("armor") > 0:
+		weight_factor *= 0.92
 
 	var speed = Consts.WALK_SPEED
 	sprinting = false
@@ -311,6 +313,9 @@ func take_damage(amount: float, from_position: Vector3 = Vector3.ZERO) -> void:
 	if _invuln > 0.0:
 		return
 	_invuln = 0.5
+	# Protective gear soaks a third of every hit.
+	if GameState.equipment_count("armor") > 0:
+		amount *= 0.65
 	health = max(0.0, health - amount)
 	emit_signal("health_changed", health, Consts.MAX_HEALTH)
 	_shake = 0.6

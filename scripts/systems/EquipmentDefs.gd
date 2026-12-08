@@ -18,6 +18,20 @@ const ITEMS := [
 		"once": true,
 	},
 	{
+		"id": "walkie",
+		"name": "Walkie-Talkie",
+		"price": 60,
+		"desc": "Crew voices reach you at full volume anywhere in the facility.",
+		"once": true,
+	},
+	{
+		"id": "armor",
+		"name": "Protective Gear",
+		"price": 90,
+		"desc": "Cuts monster damage by 35%. Heavy: you move 8% slower.",
+		"once": true,
+	},
+	{
 		"id": "medkit",
 		"name": "Med Kit",
 		"price": 30,
