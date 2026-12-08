@@ -11,6 +11,7 @@ var held = false
 var deposited = false
 var holder = null
 var _hold_target = Transform()
+var _orig_mats = {}
 var net_id = -1
 var world_ref = null
 
@@ -114,16 +115,30 @@ func hold(player, target: Transform) -> void:
 			longest = max(longest, max(a.size.x, max(a.size.y, a.size.z)))
 	var s = 1.0
 	if longest > 0.001:
-		s = clamp(0.30 / longest, 0.08, 1.0)
+		s = clamp(0.18 / longest, 0.05, 1.0)
 	# The scale goes into the hold target's basis: _physics_process assigns the
 	# node's transform from the target every frame, which would wipe a node
 	# scale straight back off again.
 	_hold_target = Transform(target.basis.scaled(Vector3(s, s, s)), target.origin)
+	# A lighter held material so the thing in your hands reads as an object
+	# rather than a black slab against the dark corridor.
+	_orig_mats = {}
+	for c in get_children():
+		if c is MeshInstance and c.material_override is SpatialMaterial:
+			var lit = (c.material_override as SpatialMaterial).duplicate()
+			lit.albedo_color = lit.albedo_color.lightened(0.42)
+			lit.roughness = min(0.85, lit.roughness + 0.15)
+			_orig_mats[c] = c.material_override
+			c.material_override = lit
 
 func release() -> void:
 	held = false
 	holder = null
 	scale = Vector3(1, 1, 1)
+	for c in _orig_mats.keys():
+		if is_instance_valid(c):
+			c.material_override = _orig_mats[c]
+	_orig_mats = {}
 	mode = RigidBody.MODE_RIGID
 	sleeping = false
 

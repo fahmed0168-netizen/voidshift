@@ -302,9 +302,9 @@ func pick_up(item) -> void:
 	var target = Transform()
 	# Low and off to the right, angled away from the centre line: the carried
 	# item must never cover the floor you are walking on or the corridor ahead.
-	var offset = Vector3(0.50, -0.52, -0.90)
+	var offset = Vector3(0.62, -0.60, -0.86)
 	if item.two_handed:
-		offset = Vector3(0.34, -0.60, -1.04)
+		offset = Vector3(0.52, -0.68, -0.94)
 	target.origin = camera.global_transform.origin + camera.global_transform.basis.xform(offset)
 	target.basis = camera.global_transform.basis * Basis(Vector3(0, 1, 0), deg2rad(-22.0)) * Basis(Vector3(0, 0, 1), deg2rad(16.0))
 	item.hold(self, target)

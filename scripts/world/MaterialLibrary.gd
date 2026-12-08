@@ -110,7 +110,7 @@ func _wall_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, rn
 		for x in range(128):
 			var b: float = (blotch.get_noise_2d(float(x) * 2.0, float(y) * 2.0) + 1.0) * 0.5
 			var g: float = (grain.get_noise_2d(float(x) * 2.0, float(y) * 2.0) + 1.0) * 0.5
-			var k: float = 0.62 + 0.30 * b + 0.08 * g
+			var k: float = 0.80 + 0.14 * b + 0.06 * g
 			img.set_pixel(x, y, mid * k)
 	img.unlock()
 	var tex = ImageTexture.new()
