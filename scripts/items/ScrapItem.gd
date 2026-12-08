@@ -104,7 +104,6 @@ func hold(player, target: Transform) -> void:
 	holder = player
 	mode = RigidBody.MODE_KINEMATIC
 	sleeping = false
-	_hold_target = target
 	# Held view model only: normalize by the item's own size, so a two-metre rod
 	# and a circuit board both sit small in the hands instead of filling the
 	# screen. Full size comes back the moment it is dropped.
@@ -115,8 +114,11 @@ func hold(player, target: Transform) -> void:
 			longest = max(longest, max(a.size.x, max(a.size.y, a.size.z)))
 	var s = 1.0
 	if longest > 0.001:
-		s = clamp(0.30 / longest, 0.10, 1.0)
-	scale = Vector3(s, s, s)
+		s = clamp(0.30 / longest, 0.08, 1.0)
+	# The scale goes into the hold target's basis: _physics_process assigns the
+	# node's transform from the target every frame, which would wipe a node
+	# scale straight back off again.
+	_hold_target = Transform(target.basis.scaled(Vector3(s, s, s)), target.origin)
 
 func release() -> void:
 	held = false
