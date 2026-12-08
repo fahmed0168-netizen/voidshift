@@ -29,6 +29,15 @@ What has been ruled out:
   because the room lost too much light; 0.7 with metal housings is what shipped
   in 8b6c66e.
 
+**Settled test (decisive):** every facility lamp was set to energy 0 and the
+player flashlight switched off, then the same camera was shot. The strips are
+gone and the frame is flat ambient (mean 25.3, p90 31, no banding anywhere). So
+the strips are lit geometry, not emissive or unshaded meshes, and the cause is
+the lamp setup: lamps sit at WALL_H - 0.45 with base energy 6.0 and range 11, so
+wall faces right beside a lamp blow out while the rest of the room stays dark.
+The fix is lamp falloff (energy, range or attenuation), not the meshes, and it
+must be done while keeping the room bright enough to play.
+
 Also ruled out since: the light housings (they were the brightest material in the
 room, metal at 0.62 albedo; switched to the ceiling tone in 0e1b596, which cut
 frame p90 from 74 to 56 but left the strips), and leftover trim geometry (repo
