@@ -88,12 +88,14 @@ Measured on one pinned scene (Ashgrave, 3 monsters, inside the facility,
 | build | frame p50 | draw calls | vertices/frame |
 | --- | --- | --- | --- |
 | one merged mesh per level | 254.7 ms | 116 | 390,276 |
-| chunked, culling off | 144.5 ms | 261 | 79,848 |
-| chunked, culling on | 134.4 ms | 125 | 32,040 |
+| chunked into 6x6-cell pieces | 144.5 ms | 261 | 79,848 |
 
-So culling takes the same scene from 390k to 32k vertices a frame (-92%) and
-from 254.7 ms to 134.4 ms (-47%). Draw calls are flat: splitting the merged mesh
-into chunks raises them, and the culler takes them back down to where they were.
+Chunking the facility takes the same scene from 390k to 80k vertices a frame
+(-80%) and from 254.7 ms to 144.5 ms (-43%), at the cost of more draw calls
+(116 -> 261), because one big mesh became many small ones. The chunk-level
+frustum culler in `scripts/world/Culler.gd` measures another -60% vertices on
+top of that, but it still drops a sliver of geometry that is in view in some
+layouts, so it ships **disabled** until that is fixed. It is in the tree, off.
 
 **These are software-renderer numbers from a container, not a prediction for a
 real GPU.** Frame time on llvmpipe is dominated by rasterisation, so the honest

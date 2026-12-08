@@ -471,10 +471,12 @@ func _test_culling() -> void:
 		yield(get_tree(), "idle_frame")
 	var culler = load("res://scripts/world/Culler.gd").new()
 	holder.add_child(culler)
+	culler.camera = cam
+	var cam_pos: Vector3 = cam.global_transform.origin
 	var planes = cam.get_frustum()
 	var front = AABB(Vector3(-2, 0, -12), Vector3(4, 3, 4))
 	var behind = AABB(Vector3(-2, 0, 12), Vector3(4, 3, 4))
-	check(culler.aabb_visible(front, planes), "a chunk in front of the camera is drawn")
-	check(not culler.aabb_visible(behind, planes), "a chunk behind the camera is culled")
+	check(culler.aabb_visible(front, planes, cam_pos), "a chunk in front of the camera is drawn")
+	check(not culler.aabb_visible(behind, planes, cam_pos), "a chunk behind the camera is culled")
 	holder.queue_free()
 	yield(get_tree(), "idle_frame")
