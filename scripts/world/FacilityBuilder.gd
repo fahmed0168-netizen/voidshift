@@ -353,51 +353,104 @@ func open_security_doors() -> void:
 			door.set_open(true)
 
 func _add_story_props(level_data: Dictionary, y: float, buckets: Dictionary) -> void:
-	# Set dressing that says people worked here and left in a hurry: toppled
-	# shelving, drums, cable spools, paperwork, a tarp over something. All of it
-	# merges into the existing material chunks, so it costs no draw calls.
+	# Set dressing that says people worked here and left in a hurry. Junk piles
+	# up against walls and in corners, not in the middle of the floor, and the
+	# materials are chosen to catch light: painted metal, pale plastic drums,
+	# cardboard, rusted steel. Everything merges into the existing chunks, so
+	# none of it costs a draw call.
 	for room in level_data["rooms"]:
 		var r: Dictionary = room
-		var picks: int = 4 + rng.randi() % 3
+		var w: int = int(r["w"])
+		var h: int = int(r["h"])
+		var picks: int = 12 + rng.randi() % 9
 		for p in range(picks):
-			var cell = Vector2(
-				rng.randi() % int(r["w"]) + int(r["x"]),
-				rng.randi() % int(r["h"]) + int(r["y"])
-			)
+			var side: int = rng.randi() % 4
+			var cell: Vector2
+			var off = Vector3.ZERO
+			var along: float = rng.randf()
+			if rng.randf() < 0.22:
+				# Roughly one in five is out in the open where it was dropped.
+				cell = Vector2(int(r["x"]) + rng.randi() % w, int(r["y"]) + rng.randi() % h)
+				side = -1
+			if side < 0:
+				pass
+			elif side == 0 or side == 1:
+				cell = Vector2(int(r["x"]) + int(along * float(max(1, w))), int(r["y"]) + (0 if side == 0 else h - 1))
+				off = Vector3(0, 0, -0.42 if side == 0 else 0.42)
+			else:
+				cell = Vector2(int(r["x"]) + (0 if side == 2 else w - 1), int(r["y"]) + int(along * float(max(1, h))))
+				off = Vector3(-0.42 if side == 2 else 0.42, 0, 0)
+			cell.x = clamp(cell.x, int(r["x"]), int(r["x"]) + w - 1)
+			cell.y = clamp(cell.y, int(r["y"]), int(r["y"]) + h - 1)
 			if int(level_data["cells"].get(cell, FacilityGenerator.Cell.SOLID)) != FacilityGenerator.Cell.FLOOR:
 				continue
-			var cx: float = cell.x * Consts.CELL + Consts.CELL * 0.5
-			var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5
+			var cx: float = cell.x * Consts.CELL + Consts.CELL * 0.5 + off.x
+			var cz: float = cell.y * Consts.CELL + Consts.CELL * 0.5 + off.z
 			var mb: MeshBuilder = _bucket(buckets, cell)
-			var kind: int = rng.randi() % 8
+			var kind: int = rng.randi() % 12
 			if kind == 0:
-				mb.add_box(Vector3(cx, y + 0.07, cz), Vector3(2.1, 0.08, 0.62), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
-				mb.add_box(Vector3(cx - 0.85, y + 0.40, cz), Vector3(0.08, 0.74, 0.58), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
-				mb.add_box(Vector3(cx + 0.80, y + 0.28, cz + 0.10), Vector3(0.08, 0.52, 0.58), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx, y + 0.07, cz), Vector3(2.1, 0.08, 0.62), "prop_paint", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx - 0.85, y + 0.40, cz), Vector3(0.08, 0.74, 0.58), "prop_steel", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx + 0.80, y + 0.28, cz + 0.10), Vector3(0.08, 0.52, 0.58), "prop_steel", 1.0, MeshBuilder.ALL_FACES, true)
 			elif kind == 1:
 				for i in range(3):
-					var off = Vector3(rng.randf_range(-0.8, 0.8), 0.0, rng.randf_range(-0.8, 0.8))
-					mb.add_cylinder(Vector3(cx, y + 0.45, cz) + off, 0.32, 0.90, 10, "rust", 1.0, true)
+					var d = Vector3(rng.randf_range(-0.6, 0.6), 0.0, rng.randf_range(-0.6, 0.6))
+					mb.add_cylinder(Vector3(cx, y + 0.45, cz) + d, 0.30, 0.90, 10, "prop_plastic", 1.0, true)
 			elif kind == 2:
-				mb.add_cylinder(Vector3(cx, y + 0.28, cz), 0.52, 0.38, 12, "rust", 1.0, true)
-				mb.add_cylinder(Vector3(cx, y + 0.34, cz), 0.18, 0.46, 8, "metal", 1.0, false)
+				mb.add_cylinder(Vector3(cx, y + 0.28, cz), 0.52, 0.38, 12, "prop_card", 1.0, true)
+				mb.add_cylinder(Vector3(cx, y + 0.32, cz), 0.18, 0.44, 8, "prop_steel", 1.0, false)
 			elif kind == 3:
-				mb.add_box(Vector3(cx, y + 0.36, cz), Vector3(1.30, 0.10, 0.70), "door", 1.0, MeshBuilder.ALL_FACES, true)
-				for i in range(5):
-					mb.add_box(Vector3(cx + rng.randf_range(-1.8, 1.8), y + 0.012, cz + rng.randf_range(-1.8, 1.8)), Vector3(0.34, 0.02, 0.44), "wall_c", 1.0, MeshBuilder.ALL_FACES, false)
+				mb.add_box(Vector3(cx, y + 0.36, cz), Vector3(1.30, 0.10, 0.70), "prop_paint", 1.0, MeshBuilder.ALL_FACES, true)
+				for i in range(6):
+					mb.add_box(Vector3(cx + rng.randf_range(-1.6, 1.6), y + 0.012, cz + rng.randf_range(-1.6, 1.6)), Vector3(0.34, 0.02, 0.44), "prop_card", 1.0, MeshBuilder.ALL_FACES, false)
 			elif kind == 4:
-				mb.add_box(Vector3(cx, y + 0.22, cz), Vector3(0.72, 0.40, 1.85), "trim", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx, y + 0.22, cz), Vector3(0.72, 0.40, 1.85), "prop_steel", 1.0, MeshBuilder.ALL_FACES, true)
 				mb.add_box(Vector3(cx + 0.10, y + 0.40, cz - 0.20), Vector3(0.50, 0.16, 0.90), "trim", 1.0, MeshBuilder.ALL_FACES, false)
-			elif kind == 6:
-				# upright rack: two posts and three shelves, tall enough to break
-				# the room silhouette
-				mb.add_box(Vector3(cx - 0.85, y + 0.95, cz), Vector3(0.08, 1.90, 0.42), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
-				mb.add_box(Vector3(cx + 0.85, y + 0.95, cz), Vector3(0.08, 1.90, 0.42), "wall_b", 1.0, MeshBuilder.ALL_FACES, true)
-				for i in range(3):
-					mb.add_box(Vector3(cx, y + 0.35 + 0.62 * float(i), cz), Vector3(1.78, 0.05, 0.40), "metal", 1.0, MeshBuilder.ALL_FACES, false)
-			elif kind == 7:
-				# ceiling pipe run with a valve wheel
-				mb.add_cylinder(Vector3(cx, y + Consts.WALL_H - 0.55, cz), 0.12, 3.2, 8, "metal", 1.0, false)
-				mb.add_cylinder(Vector3(cx + 0.9, y + Consts.WALL_H - 0.85, cz), 0.26, 0.10, 10, "rust", 1.0, false)
-			else:
+			elif kind == 5:
 				mb.add_box(Vector3(cx, y + 0.006, cz), Vector3(1.5, 0.01, 1.4), "rust", 1.0, MeshBuilder.ALL_FACES, false)
+			elif kind == 6:
+				mb.add_box(Vector3(cx - 0.85, y + 0.95, cz), Vector3(0.08, 1.90, 0.42), "prop_steel", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx + 0.85, y + 0.95, cz), Vector3(0.08, 1.90, 0.42), "prop_steel", 1.0, MeshBuilder.ALL_FACES, true)
+				for i in range(3):
+					mb.add_box(Vector3(cx, y + 0.35 + 0.62 * float(i), cz), Vector3(1.78, 0.05, 0.40), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
+				for i in range(2):
+					mb.add_box(Vector3(cx + rng.randf_range(-0.6, 0.6), y + 0.65 + 0.62 * float(i), cz), Vector3(0.44, 0.34, 0.36), "prop_card", 1.0, MeshBuilder.ALL_FACES, false)
+			elif kind == 7:
+				mb.add_cylinder(Vector3(cx, y + Consts.WALL_H - 0.55, cz), 0.12, 3.2, 8, "prop_steel", 1.0, false)
+				mb.add_cylinder(Vector3(cx + 0.9, y + Consts.WALL_H - 0.85, cz), 0.26, 0.10, 10, "rust", 1.0, false)
+			elif kind == 8:
+				var stack: int = 2 + rng.randi() % 3
+				for i in range(stack):
+					var sw: float = rng.randf_range(0.50, 0.78)
+					mb.add_box(Vector3(cx + rng.randf_range(-0.12, 0.12), y + 0.28 + 0.56 * float(i), cz + rng.randf_range(-0.12, 0.12)), Vector3(sw, 0.52, sw), "prop_card", 1.0, MeshBuilder.ALL_FACES, true)
+			elif kind == 9:
+				mb.add_cylinder(Vector3(cx - 0.34, y + 0.45, cz), 0.30, 0.90, 10, "prop_plastic", 1.0, true)
+				mb.add_cylinder(Vector3(cx + 0.34, y + 0.45, cz), 0.30, 0.90, 10, "rust", 1.0, true)
+				mb.add_cylinder(Vector3(cx, y + 1.22, cz), 0.30, 0.60, 10, "prop_plastic", 1.0, true)
+			elif kind == 10:
+				mb.add_box(Vector3(cx, y + 0.07, cz), Vector3(1.20, 0.14, 1.00), "prop_card", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx, y + 0.52, cz), Vector3(0.80, 0.76, 0.70), "prop_paint", 1.0, MeshBuilder.ALL_FACES, true)
+			else:
+				mb.add_box(Vector3(cx, y + 1.55, cz), Vector3(0.90, 0.70, 0.34), "prop_paint", 1.0, MeshBuilder.ALL_FACES, true)
+				mb.add_box(Vector3(cx + 0.52, y + 1.55, cz - 0.30), Vector3(0.80, 0.66, 0.04), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
+		# A conduit run and its junction boxes along two opposite walls, so a big
+		# flat wall face always has a line across it and a reason to be there.
+		var mid_x: float = (float(int(r["x"])) + float(w) * 0.5) * Consts.CELL
+		var mid_z: float = (float(int(r["y"])) + float(h) * 0.5) * Consts.CELL
+		var span_x: float = float(w) * Consts.CELL - 0.7
+		var span_z: float = float(h) * Consts.CELL - 0.7
+		for sgn in [-1.0, 1.0]:
+			var wall_z: float = mid_z + sgn * (float(h) * Consts.CELL * 0.5 - 0.20)
+			var wall_x: float = mid_x + sgn * (float(w) * Consts.CELL * 0.5 - 0.20)
+			var cmb_a: MeshBuilder = _bucket(buckets, Vector2(mid_x / Consts.CELL, (mid_z + sgn * float(h) * 0.5) / Consts.CELL))
+			cmb_a.add_box(Vector3(mid_x, y + 1.86, wall_z), Vector3(span_x, 0.10, 0.10), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
+			cmb_a.add_box(Vector3(mid_x, y + 1.24, wall_z), Vector3(span_x, 0.07, 0.07), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
+			for k in range(3):
+				var t: float = (float(k) + 0.5) / 3.0 - 0.5
+				cmb_a.add_box(Vector3(mid_x + t * span_x, y + 1.86, wall_z - sgn * 0.10), Vector3(0.22, 0.26, 0.14), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
+			var cmb_b: MeshBuilder = _bucket(buckets, Vector2((mid_x + sgn * float(w) * 0.5) / Consts.CELL, mid_z / Consts.CELL))
+			cmb_b.add_box(Vector3(wall_x, y + 1.86, mid_z), Vector3(0.10, 0.10, span_z), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
+			cmb_b.add_box(Vector3(wall_x, y + 1.24, mid_z), Vector3(0.07, 0.07, span_z), "prop_steel", 1.0, MeshBuilder.ALL_FACES, false)
+			for k in range(3):
+				var t2: float = (float(k) + 0.5) / 3.0 - 0.5
+				cmb_b.add_box(Vector3(wall_x - sgn * 0.10, y + 1.86, mid_z + t2 * span_z), Vector3(0.14, 0.26, 0.22), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
