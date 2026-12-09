@@ -99,5 +99,6 @@ func _run():
 	yield(_wait(40), "completed")
 	_dump_lights(world.facility.root, "facility")
 	print("FACILITY ambient_env=", str(world._env.ambient_light_energy if world._env != null else -1.0), " bg=", str(world._env.background_color if world._env != null else Color(0,0,0)))
+	_dump_meshes(world.facility.root, "facility")
 	_shot("facility")
 	get_tree().quit(0)

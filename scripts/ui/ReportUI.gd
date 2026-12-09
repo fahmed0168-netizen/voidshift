@@ -101,6 +101,8 @@ func show_termination() -> void:
 func _on_continue() -> void:
 	is_open = false
 	root.visible = false
+	if world != null:
+		world.set_hud_hidden(false)
 	world.get_tree().paused = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 

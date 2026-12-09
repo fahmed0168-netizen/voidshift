@@ -34,3 +34,8 @@ func build(world_node, ship_builder) -> void:
 	mat.uv1_scale = Vector3(1.0, -1.0, 1.0)
 	mat.uv1_offset = Vector3(0.0, 1.0, 0.0)
 	ship.monitor_screen.material_override = mat
+	# The second wall monitor was a flat cyan slab. Same live crew map, its own
+	# material instance so the UV flip can be tuned per quad.
+	if ship.monitor_screen2 != null:
+		var mat2: SpatialMaterial = mat.duplicate()
+		ship.monitor_screen2.material_override = mat2

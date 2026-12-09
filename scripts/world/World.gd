@@ -241,6 +241,7 @@ func open_terminal() -> void:
 	if terminal_ui.is_open:
 		return
 	terminal_ui.open()
+	set_hud_hidden(true)
 	get_tree().paused = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
@@ -248,6 +249,7 @@ func close_terminal() -> void:
 	if not terminal_ui.is_open:
 		return
 	terminal_ui.close()
+	set_hud_hidden(false)
 	get_tree().paused = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -421,12 +423,21 @@ func end_day() -> Dictionary:
 	hud.set_location("SHIP - ORBIT")
 	hud.set_moon("-")
 	_setup_net()
+	set_hud_hidden(true)
 	report_ui.show_report(report)
 	return report
 
 func notify(text: String) -> void:
 	if hud != null:
 		hud.notify(text)
+
+# A full-screen panel owns the screen while it is open. The HUD is a separate
+# CanvasLayer above the panel's dim layer, so it stayed at full brightness over a
+# dimmed screen and its top-left text ran under the panel edge. Hide it while a
+# panel is open, restore it on close.
+func set_hud_hidden(hide: bool) -> void:
+	if hud != null:
+		hud.visible = not hide
 
 # --- spawning --------------------------------------------------------------
 
@@ -554,6 +565,7 @@ func _on_noise(pos: Vector3, loudness: float) -> void:
 func _on_player_died() -> void:
 	GameState.deaths += 1
 	GameState.set_phase(GameState.Phase.DEAD)
+	set_hud_hidden(true)
 	report_ui.show_death()
 
 # --- per-frame -------------------------------------------------------------

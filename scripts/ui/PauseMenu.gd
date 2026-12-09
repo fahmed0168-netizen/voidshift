@@ -74,6 +74,8 @@ func _show_main() -> void:
 func open() -> void:
 	is_open = true
 	root.visible = true
+	if world != null:
+		world.set_hud_hidden(true)
 	get_tree().paused = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_show_main()
@@ -81,6 +83,8 @@ func open() -> void:
 func close() -> void:
 	is_open = false
 	root.visible = false
+	if world != null:
+		world.set_hud_hidden(false)
 	get_tree().paused = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 

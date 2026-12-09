@@ -20,6 +20,7 @@ var storage_position = Vector3.ZERO
 var charger_position = Vector3.ZERO
 var monitor_position = Vector3.ZERO
 var monitor_screen: MeshInstance
+var monitor_screen2: MeshInstance
 var world_ref = null
 
 func build(parent: Node, materials: MaterialLibrary, world) -> void:
@@ -74,6 +75,7 @@ func build(parent: Node, materials: MaterialLibrary, world) -> void:
 	monitor.translation = Vector3(-4.3, 1.7, 0.4)
 	monitor.rotation_degrees = Vector3(0, 90, 0)
 	root.add_child(monitor)
+	monitor_screen2 = monitor
 	var lamp = OmniLight.new()
 	lamp.translation = Vector3(0, H - 0.4, 0)
 	lamp.omni_range = 11.0

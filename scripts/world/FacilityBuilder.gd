@@ -342,11 +342,25 @@ func _make_exit_door(cell: Vector2, label: String, via_fire: bool) -> Spatial:
 	node.add_child(mesh)
 	var lamp = OmniLight.new()
 	lamp.translation = Vector3(0, DOOR_H + 0.4, 0)
-	lamp.omni_range = 7.0
-	lamp.light_energy = 6.0
-	lamp.light_color = Color(0.9, 0.25, 0.2) if via_fire else Color(0.35, 0.85, 0.45)
+	# The pool on the floor was a hard-edged patch: GLES2 uses vertex shading here
+	# (rendering/quality/shading/force_vertex_shading), and the floor is one quad per
+	# cell, so the omni light could only land on cell corners. Per-pixel lighting for
+	# the whole scene costs too much on a GT 210, so the lamp keeps the walls lit at
+	# low energy and an unshaded additive decal carries the soft falloff on the floor.
+	lamp.omni_range = 6.0
+	lamp.light_energy = 2.5
+	var pool_color = Color(0.9, 0.25, 0.2) if via_fire else Color(0.35, 0.85, 0.45)
+	lamp.light_color = pool_color
 	lamp.shadow_enabled = false
 	node.add_child(lamp)
+	var pool = MeshInstance.new()
+	var pq = QuadMesh.new()
+	pq.size = Vector2(11.0, 11.0)
+	pool.mesh = pq
+	pool.material_override = _pool_material(pool_color)
+	pool.translation = Vector3(0, 0.03, 0)
+	pool.rotation_degrees = Vector3(-90, 0, 0)
+	node.add_child(pool)
 	root.add_child(node)
 	Interactable.attach(node, Vector3(Consts.CELL * 0.9, DOOR_H, 0.6))
 	return node
@@ -474,3 +488,37 @@ func _add_story_props(level_data: Dictionary, y: float, buckets: Dictionary) -> 
 				for k in range(2):
 					var t2: float = (float(k) + 0.5) / 2.0 - 0.5
 					cmb_b.add_box(Vector3(wall_x - sgn * 0.075, y + run_h2, mid_z + t2 * span_z), Vector3(0.12, 0.24, 0.20), "prop_paint", 1.0, MeshBuilder.ALL_FACES, false)
+
+# One shared radial-falloff material per pool colour: unshaded, additive, no depth
+# write, one quad. Cheaper than per-pixel lighting for the whole scene.
+var _pool_mats = {}
+
+static func _pool_texture() -> ImageTexture:
+	var img = Image.new()
+	img.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.lock()
+	for y in range(64):
+		for x in range(64):
+			var dx = (float(x) - 31.5) / 31.5
+			var dy = (float(y) - 31.5) / 31.5
+			var d = min(1.0, sqrt(dx * dx + dy * dy))
+			img.set_pixel(x, y, Color(1, 1, 1, pow(1.0 - d, 1.7)))
+	img.unlock()
+	var tex = ImageTexture.new()
+	tex.create_from_image(img, Texture.FLAG_FILTER)
+	return tex
+
+func _pool_material(c: Color) -> SpatialMaterial:
+	var key = c.to_html(false)
+	if _pool_mats.has(key):
+		return _pool_mats[key]
+	var mat = SpatialMaterial.new()
+	mat.albedo_texture = _pool_texture()
+	mat.albedo_color = c
+	mat.flags_unshaded = true
+	mat.flags_transparent = true
+	mat.params_blend_mode = SpatialMaterial.BLEND_MODE_ADD
+	mat.params_depth_draw_mode = SpatialMaterial.DEPTH_DRAW_DISABLED
+	mat.params_cull_mode = SpatialMaterial.CULL_DISABLED
+	_pool_mats[key] = mat
+	return mat

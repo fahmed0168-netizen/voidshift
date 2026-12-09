@@ -40,5 +40,13 @@ func _run():
 	world.enter_facility(false)
 	yield(_wait(60), "completed")
 	_shot("facility")
+	if OS.get_environment("VS_CULLER") == "off" and world.culler != null:
+		world.culler.enabled = false
+		for entry in world.culler.chunks:
+			if is_instance_valid(entry["node"]):
+				entry["node"].visible = true
+		print("CULLER off, chunks=", world.culler.chunks.size())
+		yield(_wait(10), "completed")
+		_shot("facility_nocull")
 	print("CANVAS ", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
 	get_tree().quit(0)
