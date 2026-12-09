@@ -26,8 +26,8 @@ func _run():
 	yield(_wait(8), "completed")
 	_save("sess_1_spawn.png")
 	var sp = world.player
-	var back = sp.global_transform.origin + Vector3(0, 0, 1.9)
-	sp.teleport(back, -sp.global_transform.basis.z)
+	var look = -sp.global_transform.basis.z
+	sp.teleport(sp.global_transform.origin - look * 2.6, look)
 	yield(_wait(4), "completed")
 	_save("sess_1b_ship_wide.png")
 	sp.teleport(world.player.global_transform.origin - Vector3(0, 0, 1.9), -sp.global_transform.basis.z)

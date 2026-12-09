@@ -29,4 +29,9 @@ Heavy scrap takes both hands, so you move and see less while carrying it.
 If it runs badly on an older machine, open Esc, Settings, and lower the
 resolution or turn shadows off. The game is built to run on a GeForce GT 210.
 
+CO-OP
+Co-op is in the build and not finished. The menu's CO-OP panel hosts a crew or
+joins one by address, and hosting and joining do work, but solo is the fully
+tested path. Play solo first.
+
 No music, by design. Sound only.
