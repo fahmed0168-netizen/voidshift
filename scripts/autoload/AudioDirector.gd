@@ -15,6 +15,13 @@ var _idx_3d = 0
 var _ambient_a: AudioStreamPlayer
 var _ambient_b: AudioStreamPlayer
 var _ambient_current = ""
+# Two layers under the event sounds: a bed that never stops, and a tension layer
+# whose volume follows how close the crew is to trouble. Neither is music.
+var _bed: AudioStreamPlayer
+var _tension: AudioStreamPlayer
+var _layers_started = false
+var _tension_db = -60.0
+var _tension_target = -60.0
 
 func _ready():
 	pause_mode = Node.PAUSE_MODE_PROCESS
@@ -42,6 +49,56 @@ func _ready():
 	_ambient_b.bus = "Ambient"
 	_ambient_b.volume_db = -80.0
 	add_child(_ambient_b)
+	_bed = AudioStreamPlayer.new()
+	_bed.bus = "Ambient"
+	_bed.volume_db = -80.0
+	add_child(_bed)
+	_tension = AudioStreamPlayer.new()
+	_tension.bus = "Ambient"
+	_tension.volume_db = -60.0
+	add_child(_tension)
+
+func stream_for(key: String):
+	return _streams.get(key, null)
+
+func _loop_stream(key: String):
+	var s = _streams.get(key, null)
+	if s == null:
+		return null
+	if s is AudioStreamSample:
+		s.loop_mode = AudioStreamSample.LOOP_FORWARD
+		s.loop_begin = 0
+		s.loop_end = int(s.get_length() * s.mix_rate)
+	return s
+
+# The bed runs for the whole session once started; the tension layer sits under
+# it and is raised by set_tension().
+func start_layers() -> void:
+	if _layers_started:
+		return
+	var bed = _loop_stream("amb_bed")
+	if bed == null:
+		return
+	_bed.stream = bed
+	_bed.volume_db = -15.0
+	_bed.play()
+	var ten = _loop_stream("amb_tension_layer")
+	if ten != null:
+		_tension.stream = ten
+		_tension.volume_db = -60.0
+		_tension.play()
+	_layers_started = true
+
+# t: 0 = calm, 1 = the crew is in trouble. Volume only, no new streams.
+func set_tension(t: float) -> void:
+	_tension_target = -34.0 + 26.0 * clamp(t, 0.0, 1.0)
+
+func _process(delta: float) -> void:
+	if not _layers_started:
+		return
+	if abs(_tension_db - _tension_target) > 0.05:
+		_tension_db = lerp(_tension_db, _tension_target, clamp(delta * 1.6, 0.0, 1.0))
+		_tension.volume_db = _tension_db
 
 func _ensure_bus(bus_name: String) -> void:
 	if AudioServer.get_bus_index(bus_name) >= 0:

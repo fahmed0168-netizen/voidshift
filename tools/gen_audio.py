@@ -434,5 +434,126 @@ def main():
     print("total %d files, %.2f MB" % (len(SOUNDS) + 9, total / 1048576.0))
 
 
+# --- Ambience layers -------------------------------------------------------
+# These are loops, not one-shots, and they are written at 22.05 kHz because a
+# bed that never stops would otherwise cost megabytes for no audible gain.
+LOOP_SR = 22050
+
+
+def write_wav_at(path, samples, sr):
+    peak = max(1e-9, max(abs(s) for s in samples))
+    scale = 0.92 / peak if peak > 0.98 else 1.0
+    data = bytearray()
+    for s in samples:
+        v = int(max(-1.0, min(1.0, s * scale)) * 32767)
+        data += struct.pack("<h", v)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(bytes(data))
+
+
+def _lowpass(xs, a):
+    y = 0.0
+    out = []
+    for v in xs:
+        y += a * (v - y)
+        out.append(y)
+    return out
+
+
+def _close_loop(xs, fade_s):
+    """Blend the tail into the head so the loop has no seam."""
+    n = int(fade_s * LOOP_SR)
+    if n * 2 >= len(xs):
+        return xs
+    head = xs[:n]
+    tail = xs[-n:]
+    body = xs[n:-n]
+    blend = [tail[i] * (1.0 - i / float(n)) + head[i] * (i / float(n)) for i in range(n)]
+    return blend + body + blend
+
+
+def _normalise(xs, level):
+    peak = max(1e-9, max(abs(v) for v in xs))
+    return [level * v / peak for v in xs]
+
+
+def make_amb_bed():
+    """Low rumble that never stops. Partials are multiples of 1/30 Hz so the
+    30 s loop closes on itself; the noise floor is crossfaded."""
+    dur = 30.0
+    n = int(dur * LOOP_SR)
+    tone = []
+    for i in range(n):
+        t = i / float(LOOP_SR)
+        tone.append(
+            0.55 * math.sin(2 * math.pi * (1140 / dur) * t)
+            + 0.35 * math.sin(2 * math.pi * (1530 / dur) * t + 1.1)
+            + 0.22 * math.sin(2 * math.pi * (2190 / dur) * t + 2.4)
+            + 0.12 * math.sin(2 * math.pi * (3000 / dur) * t)
+        )
+    noise = _lowpass([rnd.uniform(-1, 1) for _ in range(n)], 0.004)
+    noise = _normalise(noise, 1.0)
+    mixed = [0.55 * a + 0.45 * b for a, b in zip(tone, noise)]
+    return _normalise(_close_loop(mixed, 1.0), 0.42)
+
+
+def make_amb_tension_layer():
+    """Two close partials that beat against each other, swelling twice per 24 s
+    loop. Rides under the bed and is raised when the crew is in trouble."""
+    dur = 24.0
+    n = int(dur * LOOP_SR)
+    out = []
+    for i in range(n):
+        t = i / float(LOOP_SR)
+        swell = 0.45 + 0.55 * abs(math.sin(math.pi * t / (dur * 0.5)))
+        v = 0.6 * math.sin(2 * math.pi * (2760 / dur) * t)
+        v += 0.5 * math.sin(2 * math.pi * (2782 / dur) * t + 0.7)
+        v += 0.25 * math.sin(2 * math.pi * (5520 / dur) * t + 1.9)
+        out.append(swell * v)
+    return _normalise(_close_loop(out, 0.8), 0.38)
+
+
+def make_monster_presence():
+    """Slow rasping breath for the distance-attenuated loop each monster
+    carries. Two breaths per 8 s."""
+    dur = 8.0
+    n = int(dur * LOOP_SR)
+    breath = _normalise(_lowpass([rnd.uniform(-1, 1) for _ in range(n)], 0.06), 1.0)
+    out = []
+    for i in range(n):
+        t = i / float(LOOP_SR)
+        e = max(0.0, math.sin(2 * math.pi * t / dur * 2.0)) ** 2
+        rasp = 0.6 + 0.4 * math.sin(2 * math.pi * 37.0 * t)
+        out.append(e * rasp * breath[i])
+    return _normalise(_close_loop(out, 0.4), 0.5)
+
+
+LOOPS = {
+    "amb_bed": make_amb_bed,
+    "amb_tension_layer": make_amb_tension_layer,
+    "monster_presence": make_monster_presence,
+}
+
+
+def write_loops(outdir):
+    total = 0
+    for name, fn in sorted(LOOPS.items()):
+        samples = fn()
+        path = os.path.join(outdir, name + ".wav")
+        write_wav_at(path, samples, LOOP_SR)
+        size = os.path.getsize(path)
+        total += size
+        print("%-20s %6.2fs %7d bytes" % (name, len(samples) / float(LOOP_SR), size))
+    print("loops: %d files, %.2f MB" % (len(LOOPS), total / 1048576.0))
+
+
 if __name__ == "__main__":
-    main()
+    if "--loops-only" in sys.argv:
+        args = [a for a in sys.argv[1:] if not a.startswith("--")]
+        write_loops(args[0] if args else "assets/audio")
+    else:
+        main()
+        write_loops(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "audio"))

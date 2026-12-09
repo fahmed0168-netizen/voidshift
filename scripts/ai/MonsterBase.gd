@@ -360,3 +360,23 @@ func _move(delta) -> void:
 	velocity = move_and_slide(velocity, Vector3.UP, true, 4, deg2rad(50.0))
 	if state == State.CHASE and randf() < delta * 0.8:
 		AudioDirector.play_at("monster_step_%d" % (randi() % 2 + 1), global_transform.origin, -10.0, rand_range(0.85, 1.05), 14.0)
+
+func add_presence_loop() -> void:
+	# A looping rasp on the monster itself, so its approach is audible before it
+	# is visible. Distance does the work: no timer, no sting, nothing on a clock.
+	if has_node("Presence"):
+		return
+	var stream = AudioDirector.stream_for("monster_presence")
+	if stream == null:
+		return
+	var p = AudioStreamPlayer3D.new()
+	p.name = "Presence"
+	p.bus = "SFX"
+	p.stream = stream
+	p.unit_db = -16.0
+	p.unit_size = 7.0
+	p.max_distance = 34.0
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.pitch_scale = rand_range(0.86, 1.12)
+	add_child(p)
+	p.play()

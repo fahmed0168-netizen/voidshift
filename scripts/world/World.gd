@@ -275,6 +275,9 @@ func enter_facility(via_fire: bool) -> void:
 	facility.root.visible = true
 	_set_ambient(1.0)
 	_start_ambience()
+	# The bed runs under everything for the whole run; the tension layer rides
+	# on top of it and follows how close the crew is to trouble.
+	AudioDirector.start_layers()
 	# The air inside is thicker than the surface: shorter fog, darker tint.
 	var moon: Dictionary = MoonDefs.get_moon(moon_index)
 	_env.fog_depth_begin = 1.5
@@ -441,6 +444,7 @@ func _spawn_monsters() -> void:
 		monster.think_timer = Consts.AI_TICK_INTERVAL * (float(count) / float(max(1, facility.monster_points.size())))
 		monster.active = false
 		monster.visible = false
+		monster.add_presence_loop()
 		monsters.append(monster)
 		count += 1
 
@@ -506,6 +510,21 @@ func _process(_delta):
 			pause_menu.open()
 	if hud != null and Settings.show_fps:
 		hud.set_fps(Engine.get_frames_per_second())
+	# Tension: quota progress plus the nearest active monster. No timer, no sting.
+	var tension = 0.0
+	if GameState.quota > 0:
+		tension = max(tension, 0.55 * clamp(float(GameState.credits) / float(GameState.quota), 0.0, 1.0))
+	if facility_active():
+		var nearest = 1.0e9
+		for m in monsters:
+			if m == null or not m.active:
+				continue
+			var d = m.global_transform.origin.distance_to(player.global_transform.origin)
+			if d < nearest:
+				nearest = d
+		if nearest < 26.0:
+			tension = max(tension, clamp(1.0 - nearest / 26.0, 0.0, 1.0))
+	AudioDirector.set_tension(tension)
 
 func facility_active() -> bool:
 	return phase == "facility"
