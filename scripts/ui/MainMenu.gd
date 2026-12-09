@@ -11,6 +11,11 @@ const VERSION := "v1.46.0"
 var cam: Camera
 var _t = 0.0
 var root_ui: Control
+var _gap_title: Control
+var _gap_quit: Control
+var _bias: Control
+var _ver: Label
+var _hint: Label
 var settings_layer: Control
 var menu_box: VBoxContainer
 var coop_layer: Control
@@ -83,6 +88,32 @@ func _process(delta):
 		cam.translation = Vector3(sin(_t * 0.09) * r, 2.6 + sin(_t * 0.17) * 0.6, cos(_t * 0.09) * r)
 		cam.look_at(Vector3(0, 0.3, 0), Vector3.UP)
 
+func _fit_menu() -> void:
+	# A 50% canvas is 640x360 and the column does not fit at full spacing. Tighten
+	# the gaps and drop the bias spacer there: no font shrinks, no row removed.
+	var h = 360.0
+	if is_inside_tree():
+		h = get_viewport().get_visible_rect().size.y
+	var tight = h < 520.0
+	if menu_box != null:
+		menu_box.add_constant_override("separation", 4 if tight else 10)
+	if _gap_title != null:
+		_gap_title.rect_min_size = Vector2(0, 0 if tight else 14)
+	if _gap_quit != null:
+		_gap_quit.rect_min_size = Vector2(0, 2 if tight else 10)
+	if _bias != null:
+		_bias.rect_min_size = Vector2(0, 0 if tight else 280)
+	if _hint != null:
+		_hint.text = "WASD  SHIFT sprint  CTRL crouch  E interact  F light" if tight else "WASD move  SHIFT sprint  CTRL crouch  E interact  F flashlight"
+	if _ver != null:
+		# On a 50% canvas the controls line runs along the bottom edge where the
+		# version label sat, so it moves to the top right there.
+		if tight:
+			_ver.set_anchors_and_margins_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
+		else:
+			_ver.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
+		_ver.align = Label.ALIGN_RIGHT
+
 func _build_ui() -> void:
 	var layer = CanvasLayer.new()
 	add_child(layer)
@@ -93,16 +124,30 @@ func _build_ui() -> void:
 	vignette.color = Color(0, 0, 0, 0.35)
 	vignette.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	root_ui.add_child(vignette)
+	# The column is taller than a 50% canvas (640x360), which pushed QUIT and the
+	# controls line off the bottom edge, so it scrolls when it does not fit. When
+	# it does fit it sits where it always did: the trailing spacer keeps the block
+	# the same distance above centre as the old -140 offset.
+	var menu_scroll = ScrollContainer.new()
+	menu_scroll.anchor_left = 0.0
+	menu_scroll.anchor_right = 0.0
+	menu_scroll.anchor_top = 0.0
+	menu_scroll.anchor_bottom = 1.0
+	menu_scroll.margin_left = 90
+	menu_scroll.margin_right = 560
+	menu_scroll.margin_top = 12
+	menu_scroll.margin_bottom = -12
+	root_ui.add_child(menu_scroll)
 	menu_box = VBoxContainer.new()
-	menu_box.set_anchors_and_margins_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
-	menu_box.rect_position = Vector2(90, -140)
-	menu_box.rect_min_size = Vector2(460, 300)
+	menu_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu_box.rect_min_size = Vector2(460, 0)
 	menu_box.add_constant_override("separation", 10)
-	root_ui.add_child(menu_box)
+	menu_scroll.add_child(menu_box)
 	var title = UIKit.label("VOIDSHIFT", 72, UIKit.ACCENT, false, true)
 	menu_box.add_child(title)
 	menu_box.add_child(UIKit.label("VOIDSHIFT SALVAGE - CONTRACT CREW", 20, UIKit.TEXT_DIM, true))
-	menu_box.add_child(UIKit.spacer(14))
+	_gap_title = UIKit.spacer(14)
+	menu_box.add_child(_gap_title)
 	var start = UIKit.button("START NEW RUN", 22)
 	start.connect("pressed", self, "_on_start")
 	menu_box.add_child(start)
@@ -115,12 +160,19 @@ func _build_ui() -> void:
 	var quit = UIKit.button("QUIT", 20)
 	quit.connect("pressed", self, "_on_quit")
 	menu_box.add_child(quit)
-	menu_box.add_child(UIKit.spacer(10))
-	menu_box.add_child(UIKit.label("WASD move  SHIFT sprint  CTRL crouch  E interact  F flashlight", 15, UIKit.TEXT_DIM, true))
+	_gap_quit = UIKit.spacer(10)
+	menu_box.add_child(_gap_quit)
+	_hint = UIKit.label("WASD move  SHIFT sprint  CTRL crouch  E interact  F flashlight", 15, UIKit.TEXT_DIM, true)
+	menu_box.add_child(_hint)
+	_bias = UIKit.spacer(280)
+	menu_box.add_child(_bias)
+	_fit_menu()
 	var ver = UIKit.label(VERSION, 15, UIKit.TEXT_DIM, true)
+	_ver = ver
 	ver.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
 	ver.align = Label.ALIGN_RIGHT
 	root_ui.add_child(ver)
+	_fit_menu()
 	# settings overlay
 	settings_layer = Control.new()
 	settings_layer.set_anchors_and_margins_preset(Control.PRESET_WIDE)

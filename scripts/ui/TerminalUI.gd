@@ -46,6 +46,8 @@ func build(world_ref) -> void:
 		tabs[key] = b
 	var scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# The panel is canvas-sized; never draw a horizontal bar over the headings.
+	scroll.scroll_horizontal_enabled = false
 	outer.add_child(scroll)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -121,7 +123,7 @@ func _build_mission() -> void:
 	content.add_child(UIKit.spacer(10))
 	var info = UIKit.label("Facility layouts are generated per landing. Scrap is only worth credits once it is in the ship and sold.", 16, UIKit.TEXT_DIM)
 	info.autowrap = true
-	info.rect_min_size = Vector2(900, 40)
+	info.rect_min_size = Vector2(0, 40)
 	content.add_child(info)
 	content.add_child(UIKit.spacer(14))
 	content.add_child(UIKit.label("SHIFT", 20, UIKit.TEXT, false, true))
@@ -155,7 +157,7 @@ func _build_gear() -> void:
 		var row = HBoxContainer.new()
 		row.add_constant_override("separation", 12)
 		var text = UIKit.label("%-14s %3d cr  %s" % [String(item["name"]), int(item["price"]), String(item["desc"])], 17, UIKit.TEXT, true)
-		text.rect_min_size = Vector2(720, 24)
+		text.rect_min_size = Vector2(0, 24)
 		row.add_child(text)
 		var buy = UIKit.button("BUY", 17)
 		var owned_once = bool(item.get("once", false)) and GameState.equipment_count(String(item["id"])) > 0
