@@ -14,6 +14,7 @@ func _ready():
 	attack_range = 2.5
 	attack_damage = 58.0
 	attack_windup = 0.62
+	attack_cooldown_time = 4.0
 	search_seconds = 12.0
 	collision_layer = 8
 	collision_mask = 1

@@ -49,6 +49,7 @@ func _run():
 	_test_settings()
 	_test_audio()
 	_test_dread()
+	_test_attack_table()
 	yield(_test_facility_build(), "completed")
 	yield(_test_world_integration(), "completed")
 	yield(_test_player_physics(), "completed")
@@ -486,3 +487,24 @@ func _test_culling() -> void:
 	check(culler.box_visible(AABB(cam_pos - Vector3(1, 1, 1), Vector3(2, 2, 2)), cam_pos, view), "the chunk the camera stands in is drawn")
 	holder.queue_free()
 	yield(get_tree(), "idle_frame")
+
+# Time to kill a full-health player with one monster and nothing else: the
+# windup of the first swing, then every following swing after its recovery.
+# Species that hit hard enough to need only two swings kill fastest, which is
+# why the heavy ones carry a longer recovery.
+func _test_attack_table():
+	print("[attack table]")
+	var names = ["Stalker", "Watcher", "Brute", "Crawler", "Lurker", "Mimic"]
+	var bad = []
+	for nm in names:
+		var b = KinematicBody.new()
+		b.set_script(load("res://scripts/ai/%s.gd" % nm))
+		add_child(b)
+		var hits = int(ceil(100.0 / b.attack_damage))
+		var ttk = b.attack_windup + float(hits - 1) * (b.attack_cooldown_time + b.attack_windup)
+		print("  %-8s damage=%.0f range=%.2f windup=%.2f cooldown=%.2f hits=%d ttk=%.2fs" % [
+			nm, b.attack_damage, b.attack_range, b.attack_windup, b.attack_cooldown_time, hits, ttk])
+		if ttk < 4.0:
+			bad.append("%s %.2fs" % [nm, ttk])
+		b.queue_free()
+	check(bad.empty(), "no species kills a 100 health player in under 4s alone (%s)" % str(bad))

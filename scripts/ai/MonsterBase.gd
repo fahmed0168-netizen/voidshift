@@ -37,6 +37,10 @@ var hearing_multiplier = 1.6
 var attack_range = 1.7
 var attack_damage = 32.0
 var attack_windup = 0.45
+# Recovery between swings. A species that hits hard enough to kill in two hits
+# needs a longer recovery, or it can end a full-health player in under four
+# seconds with no chance to run. Checked by the attack table in the test suite.
+var attack_cooldown_time = 1.3
 var search_seconds = 8.0
 
 # One segment of a body: a box with its own lean, in the skin material.
@@ -354,7 +358,7 @@ func _move(delta) -> void:
 	if state == State.ATTACK:
 		velocity = Vector3.ZERO
 		if state_time >= attack_windup and attack_cooldown <= 0.0:
-			attack_cooldown = 1.3
+			attack_cooldown = attack_cooldown_time
 			var player = world.player
 			if player != null and not player.dead:
 				if player.global_transform.origin.distance_to(global_transform.origin) <= attack_range + 0.6:
