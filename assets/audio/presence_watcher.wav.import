@@ -1,0 +1,23 @@
+[remap]
+
+importer="wav"
+type="AudioStreamSample"
+path="res://.import/presence_watcher.wav-48bad15f3e7efd069af961cffd09779c.sample"
+
+[deps]
+
+source_file="res://assets/audio/presence_watcher.wav"
+dest_files=[ "res://.import/presence_watcher.wav-48bad15f3e7efd069af961cffd09779c.sample" ]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0

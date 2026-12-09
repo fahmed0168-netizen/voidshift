@@ -18,6 +18,7 @@ var _ambient_current = ""
 # Two layers under the event sounds: a bed that never stops, and a tension layer
 # whose volume follows how close the crew is to trouble. Neither is music.
 var _bed: AudioStreamPlayer
+var _bed_b: AudioStreamPlayer
 var _tension: AudioStreamPlayer
 var _layers_started = false
 var _tension_db = -60.0
@@ -53,6 +54,10 @@ func _ready():
 	_bed.bus = "Ambient"
 	_bed.volume_db = -80.0
 	add_child(_bed)
+	_bed_b = AudioStreamPlayer.new()
+	_bed_b.bus = "Ambient"
+	_bed_b.volume_db = -80.0
+	add_child(_bed_b)
 	_tension = AudioStreamPlayer.new()
 	_tension.bus = "Ambient"
 	_tension.volume_db = -60.0
@@ -82,6 +87,12 @@ func start_layers() -> void:
 	_bed.stream = bed
 	_bed.volume_db = -15.0
 	_bed.play()
+	# A second bed at a different length, so the pair never repeats together.
+	var bed_b = _loop_stream("amb_bed_b")
+	if bed_b != null:
+		_bed_b.stream = bed_b
+		_bed_b.volume_db = -18.0
+		_bed_b.play()
 	var ten = _loop_stream("amb_tension_layer")
 	if ten != null:
 		_tension.stream = ten

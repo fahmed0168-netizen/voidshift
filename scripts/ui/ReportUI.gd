@@ -88,7 +88,10 @@ func show_death() -> void:
 	box.add_child(UIKit.label("CREW LOST", 32, UIKit.DANGER, false, true))
 	box.add_child(UIKit.spacer(6))
 	box.add_child(UIKit.label("Signal lost inside the facility. The company will not recover the body.", 18, UIKit.TEXT_DIM))
-	box.add_child(UIKit.label("Landings survived: %d   Scrap delivered: %d   Credits earned: %d" % [GameState.landings, GameState.total_scrap, GameState.total_earned], 18, UIKit.TEXT, true))
+	# Two short lines: one long mono line pushed the panel's content wider than
+	# the panel itself and the buttons hung off the right edge.
+	box.add_child(UIKit.label("Days survived: %d   Credits: %d" % [GameState.landings, GameState.total_earned], 18, UIKit.TEXT, true))
+	box.add_child(UIKit.label("Scrap delivered: %d" % GameState.total_scrap, 18, UIKit.TEXT, true))
 	box.add_child(UIKit.spacer(10))
 	var restart = UIKit.button("NEW RUN", 20, UIKit.WARN)
 	restart.connect("pressed", self, "_on_restart")

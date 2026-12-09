@@ -24,7 +24,14 @@ func _run():
 	for m in world.monsters:
 		if m != null and m.has_node("Presence"):
 			presence += 1
-	print("LAYERS monsters=", world.monsters.size(), " presence_loops=", presence)
+	print("LAYERS monsters=", world.monsters.size(), " presence_loops=", presence,
+		" bed_b_playing=", AudioDirector._bed_b.playing, " bed_b_db=", AudioDirector._bed_b.volume_db)
+	for m in world.monsters:
+		if m != null and m.has_node("Presence"):
+			var key = "?"
+			if m.get_node("Presence").stream != null:
+				key = str(m.get_node("Presence").stream.resource_path)
+			print("LAYERS species=", m.name, " presence_stream=", key)
 	# Drive the inputs World actually reads, not set_tension directly, so the
 	# whole chain is exercised: quota progress and nearest monster.
 	var saved_credits = GameState.credits

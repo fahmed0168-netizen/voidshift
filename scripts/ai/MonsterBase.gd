@@ -366,7 +366,11 @@ func add_presence_loop() -> void:
 	# is visible. Distance does the work: no timer, no sting, nothing on a clock.
 	if has_node("Presence"):
 		return
-	var stream = AudioDirector.stream_for("monster_presence")
+	# Each species gets its own presence loop where one exists.
+	var species = get_script().resource_path.get_file().get_basename().to_lower()
+	var stream = AudioDirector.stream_for("presence_" + species)
+	if stream == null:
+		stream = AudioDirector.stream_for("monster_presence")
 	if stream == null:
 		return
 	var p = AudioStreamPlayer3D.new()
