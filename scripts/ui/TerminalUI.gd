@@ -59,6 +59,9 @@ func build(world_ref) -> void:
 	footer.add_child(close)
 
 func open() -> void:
+	# Panels are sized for the canvas, which the render scale shrinks.
+	if is_inside_tree():
+		get_tree().call_group("canvas_panels", "refit")
 	if root == null:
 		return
 	is_open = true

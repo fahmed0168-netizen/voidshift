@@ -69,6 +69,9 @@ func _show_main() -> void:
 	settings_box.visible = false
 
 func open() -> void:
+	# Panels are sized for the canvas, which the render scale shrinks.
+	if is_inside_tree():
+		get_tree().call_group("canvas_panels", "refit")
 	is_open = true
 	root.visible = true
 	get_tree().paused = true
