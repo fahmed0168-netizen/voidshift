@@ -104,7 +104,9 @@ func _fit_menu() -> void:
 	if _bias != null:
 		_bias.rect_min_size = Vector2(0, 0 if tight else 280)
 	if _hint != null:
-		_hint.text = "WASD  SHIFT sprint  CTRL crouch  E interact  F light" if tight else "WASD move  SHIFT sprint  CTRL crouch  E interact  F flashlight"
+		# One wording at every size: the long form is wider than the menu column
+		# and drew a horizontal scrollbar along the bottom of the screen.
+		_hint.text = "WASD  SHIFT sprint  CTRL crouch  E interact  F light"
 	if _ver != null:
 		# On a 50% canvas the controls line runs along the bottom edge where the
 		# version label sat, so it moves to the top right there.
@@ -162,7 +164,7 @@ func _build_ui() -> void:
 	menu_box.add_child(quit)
 	_gap_quit = UIKit.spacer(10)
 	menu_box.add_child(_gap_quit)
-	_hint = UIKit.label("WASD move  SHIFT sprint  CTRL crouch  E interact  F flashlight", 15, UIKit.TEXT_DIM, true)
+	_hint = UIKit.label("WASD  SHIFT sprint  CTRL crouch  E interact  F light", 15, UIKit.TEXT_DIM, true)
 	menu_box.add_child(_hint)
 	_bias = UIKit.spacer(280)
 	menu_box.add_child(_bias)
@@ -231,7 +233,9 @@ func _build_coop() -> void:
 	box.add_constant_override("separation", 10)
 	margin.add_child(box)
 	box.add_child(UIKit.label("CREW LINK", 30, UIKit.ACCENT, false, true))
-	var blurb = UIKit.label("A crew is one host and up to three salvagers. No relay: the host's machine is the server.\nEarly build: hosting, joining and both players loading the same run work. Solo is the fully tested path.", 15, UIKit.TEXT_DIM, true)
+	# Broken by hand: an autowrap label reports its longest line as a minimum
+	# width, which pushed the panel wider than the canvas and drew a bar.
+	var blurb = UIKit.label("A crew is one host and up to three salvagers.\nNo relay: the host's machine is the server.\nEarly build: hosting, joining and both players\nloading the same run work. Solo is the fully\ntested path.", 15, UIKit.TEXT_DIM, true)
 	blurb.autowrap = true
 	box.add_child(blurb)
 	box.add_child(UIKit.spacer(6))

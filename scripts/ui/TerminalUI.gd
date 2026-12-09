@@ -131,8 +131,13 @@ func _build_mission() -> void:
 	content.add_child(UIKit.label("SHIFT", 20, UIKit.TEXT, false, true))
 	var end_btn = UIKit.button("END DAY - RETURN TO ORBIT", 18, UIKit.WARN)
 	end_btn.connect("pressed", self, "_on_end_day")
-	end_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	content.add_child(end_btn)
+	# Keep the button its own width instead of stretching across the panel.
+	var end_row = HBoxContainer.new()
+	end_row.add_child(end_btn)
+	var filler = Control.new()
+	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	end_row.add_child(filler)
+	content.add_child(end_row)
 	# Own line, wrapping: beside the button this note made the row wider than the
 	# panel at 50%, which is what drew a horizontal bar under DESTINATIONS.
 	var note = UIKit.label("Leaving burns one day of the quota deadline.", 16, UIKit.TEXT_DIM, true)
