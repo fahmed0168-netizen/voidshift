@@ -1,77 +1,77 @@
 extends CanvasLayer
-
 const UIKit = preload("res://scripts/ui/UIKit.gd")
-const CanvasPanel = preload("res://scripts/ui/CanvasPanel.gd")
-# Esc menu: resume, settings, leave the run.
+const Layout = preload("res://scripts/ui/Layout.gd")
+const DesignCanvas = preload("res://scripts/ui/DesignCanvas.gd")
+# Esc menu: resume, settings, leave the run. Drawn in the design space, at fixed
+# coordinates, so the panel is the same shape at every render scale.
 
 var world = null
 var root: Control
 var is_open = false
-var settings_box: VBoxContainer
-var main_box: VBoxContainer
+var panel: Panel
+var main_view: Control
+var settings_view: Control
 
 func build(world_ref) -> void:
 	world = world_ref
 	layer = 14
 	root = Control.new()
-	root.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	root.set_script(DesignCanvas)
 	root.visible = false
 	add_child(root)
 	var bg = ColorRect.new()
 	bg.color = Color(0.01, 0.015, 0.02, 0.85)
-	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	Layout.at(bg, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
 	root.add_child(bg)
-	var panel = CanvasPanel.new()
-	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
-	panel.setup(Vector2(560, 520))
+	panel = UIKit.panel(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM)
+	Layout.at(panel, 360, 100, 560, 520)
 	root.add_child(panel)
-	var scroll = ScrollContainer.new()
-	scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 24)
-	panel.add_child(scroll)
-	var holder = VBoxContainer.new()
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	holder.add_constant_override("separation", 8)
-	scroll.add_child(holder)
-	main_box = VBoxContainer.new()
-	main_box.add_constant_override("separation", 10)
-	holder.add_child(main_box)
-	settings_box = VBoxContainer.new()
-	settings_box.visible = false
-	holder.add_child(settings_box)
+	main_view = Control.new()
+	Layout.at(main_view, 0, 0, 560, 520)
+	panel.add_child(main_view)
 	_build_main()
+	settings_view = Control.new()
+	Layout.at(settings_view, 0, 0, 900, 560)
+	settings_view.visible = false
+	panel.add_child(settings_view)
+	var title = UIKit.label("SETTINGS", 26, UIKit.ACCENT, false, true)
+	Layout.at(title, 24, 20, 400, 34)
+	settings_view.add_child(title)
 	var sp = load("res://scripts/ui/SettingsPanel.gd").new()
 	sp.build()
-	settings_box.add_child(sp)
-	var back = UIKit.button("BACK", 17)
+	Layout.at(sp, 24, 64, 852, 420)
+	settings_view.add_child(sp)
+	var back = UIKit.button("BACK", 18)
 	back.connect("pressed", self, "_show_main")
-	settings_box.add_child(back)
+	Layout.at(back, 24, 500, 160, 38)
+	settings_view.add_child(back)
 
 func _build_main() -> void:
-	main_box.add_child(UIKit.label("PAUSED", 30, UIKit.ACCENT, false, true))
-	main_box.add_child(UIKit.label("Cycle %d   Quota %d/%d   Credits %d" % [GameState.cycle, GameState.sold_this_cycle, GameState.quota, GameState.credits], 17, UIKit.TEXT_DIM, true))
-	main_box.add_child(UIKit.spacer(8))
+	var col = Layout.new(main_view, 24, 20, 512, 8)
+	col.add(UIKit.label("PAUSED", 30, UIKit.ACCENT, false, true), Layout.line_h(30))
+	col.add(UIKit.label("Cycle %d   Quota %d/%d   Credits %d" % [GameState.cycle, GameState.sold_this_cycle, GameState.quota, GameState.credits], 17, UIKit.TEXT_DIM, true), Layout.line_h(17))
+	col.skip(10)
 	var resume = UIKit.button("RESUME", 20)
 	resume.connect("pressed", self, "close")
-	main_box.add_child(resume)
+	col.add(resume, Layout.button_h(20))
 	var settings = UIKit.button("SETTINGS", 19)
 	settings.connect("pressed", self, "_show_settings")
-	main_box.add_child(settings)
+	col.add(settings, Layout.button_h(19))
 	var abandon = UIKit.button("ABANDON RUN - QUIT TO MENU", 17, UIKit.DANGER)
 	abandon.connect("pressed", self, "_quit_to_menu")
-	main_box.add_child(abandon)
+	col.add(abandon, Layout.button_h(17))
 
 func _show_settings() -> void:
-	main_box.visible = false
-	settings_box.visible = true
+	main_view.visible = false
+	settings_view.visible = true
+	Layout.at(panel, 190, 80, 900, 560)
 
 func _show_main() -> void:
-	main_box.visible = true
-	settings_box.visible = false
+	main_view.visible = true
+	settings_view.visible = false
+	Layout.at(panel, 360, 100, 560, 520)
 
 func open() -> void:
-	# Panels are sized for the canvas, which the render scale shrinks.
-	if is_inside_tree():
-		get_tree().call_group("canvas_panels", "refit")
 	is_open = true
 	root.visible = true
 	get_tree().paused = true

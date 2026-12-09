@@ -1,28 +1,30 @@
 extends Spatial
 
 const UIKit = preload("res://scripts/ui/UIKit.gd")
-const CanvasPanel = preload("res://scripts/ui/CanvasPanel.gd")
+const Layout = preload("res://scripts/ui/Layout.gd")
+const DesignCanvas = preload("res://scripts/ui/DesignCanvas.gd")
 const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 # Title screen: a slow orbit around a derelict hull, with the menu over it.
+# The interface is drawn in the design space (1280x720) and scaled as one image,
+# so it sits the same at every render scale.
 
-const VERSION := "v1.47.0"
+const VERSION := "v1.48.0"
 
 var cam: Camera
 var _t = 0.0
 var root_ui: Control
-var _gap_title: Control
-var _gap_quit: Control
-var _bias: Control
 var _ver: Label
 var _hint: Label
+var _fs_check: CheckBox
+var _fs_guard := false
 var settings_layer: Control
-var menu_box: VBoxContainer
+var menu_layer: Control
 var coop_layer: Control
 var coop_status: Label
 var coop_ip_label: Label
 var coop_start_btn: Button
-var coop_lan_box: VBoxContainer
+var coop_lan_box: Control
 var coop_join_field: LineEdit
 
 func _ready():
@@ -37,6 +39,7 @@ func _ready():
 	Net.connect("seed_received", self, "_on_net_seed")
 	Net.connect("public_ip_found", self, "_on_net_public_ip")
 	Net.connect("lan_updated", self, "_refresh_lan")
+	Settings.connect("changed", self, "_sync_fullscreen")
 
 func _build_backdrop() -> void:
 	var materials = MaterialLibrary.new()
@@ -88,198 +91,135 @@ func _process(delta):
 		cam.translation = Vector3(sin(_t * 0.09) * r, 2.6 + sin(_t * 0.17) * 0.6, cos(_t * 0.09) * r)
 		cam.look_at(Vector3(0, 0.3, 0), Vector3.UP)
 
-func _fit_menu() -> void:
-	# A 50% canvas is 640x360 and the column does not fit at full spacing. Tighten
-	# the gaps and drop the bias spacer there: no font shrinks, no row removed.
-	var h = 360.0
-	if is_inside_tree():
-		h = get_viewport().get_visible_rect().size.y
-	# 460 rather than 520: at a 432-tall canvas (60%) the full spacing still
-	# overflows by 2px, which is enough to raise a scrollbar for nothing.
-	var tight = h < 460.0
-	if menu_box != null:
-		menu_box.add_constant_override("separation", 4 if tight else 10)
-	if _gap_title != null:
-		_gap_title.rect_min_size = Vector2(0, 0 if tight else 14)
-	if _gap_quit != null:
-		_gap_quit.rect_min_size = Vector2(0, 2 if tight else 10)
-	if _bias != null:
-		# The block sits low on a tall canvas and rises as the canvas shrinks, so
-		# it never overflows and never needs a scrollbar. Content without the bias
-		# is 410px tall.
-		_bias.rect_min_size = Vector2(0, 0 if tight else max(0.0, min(280.0, h - 440.0)))
-	if _hint != null:
-		# One wording at every size: the long form is wider than the menu column
-		# and drew a horizontal scrollbar along the bottom of the screen.
-		_hint.text = "WASD  SHIFT sprint  CTRL crouch  E interact  F light"
-	if _ver != null:
-		# On a 50% canvas the controls line runs along the bottom edge where the
-		# version label sat, so it moves to the top right there.
-		if tight:
-			_ver.set_anchors_and_margins_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
-		else:
-			_ver.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
-		_ver.align = Label.ALIGN_RIGHT
-
 func _build_ui() -> void:
 	var layer = CanvasLayer.new()
 	add_child(layer)
 	root_ui = Control.new()
-	root_ui.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	root_ui.set_script(DesignCanvas)
 	layer.add_child(root_ui)
 	var vignette = ColorRect.new()
 	vignette.color = Color(0, 0, 0, 0.35)
-	vignette.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	Layout.at(vignette, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
 	root_ui.add_child(vignette)
-	# The column is taller than a 50% canvas (640x360), which pushed QUIT and the
-	# controls line off the bottom edge, so it scrolls when it does not fit. When
-	# it does fit it sits where it always did: the trailing spacer keeps the block
-	# the same distance above centre as the old -140 offset.
-	var menu_scroll = ScrollContainer.new()
-	menu_scroll.anchor_left = 0.0
-	menu_scroll.anchor_right = 0.0
-	menu_scroll.anchor_top = 0.0
-	menu_scroll.anchor_bottom = 1.0
-	menu_scroll.margin_left = 90
-	menu_scroll.margin_right = 560
-	menu_scroll.margin_top = 12
-	menu_scroll.margin_bottom = -12
-	root_ui.add_child(menu_scroll)
-	menu_box = VBoxContainer.new()
-	menu_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	menu_box.rect_min_size = Vector2(460, 0)
-	menu_box.add_constant_override("separation", 10)
-	menu_scroll.add_child(menu_box)
-	var title = UIKit.label("VOIDSHIFT", 72, UIKit.ACCENT, false, true)
-	menu_box.add_child(title)
-	menu_box.add_child(UIKit.label("VOIDSHIFT SALVAGE - CONTRACT CREW", 20, UIKit.TEXT_DIM, true))
-	_gap_title = UIKit.spacer(14)
-	menu_box.add_child(_gap_title)
+
+	# Menu column at fixed design coordinates. Nothing here asks for a size.
+	menu_layer = Control.new()
+	Layout.at(menu_layer, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
+	root_ui.add_child(menu_layer)
+	var col = Layout.new(menu_layer, 90, 12, 470, 10)
+	col.add(UIKit.label("VOIDSHIFT", 72, UIKit.ACCENT, false, true), 96)
+	col.add(UIKit.label("VOIDSHIFT SALVAGE - CONTRACT CREW", 20, UIKit.TEXT_DIM, true), 28)
+	col.skip(14)
 	var start = UIKit.button("START NEW RUN", 22)
 	start.connect("pressed", self, "_on_start")
-	menu_box.add_child(start)
+	col.add(start, Layout.button_h(22))
 	var coop = UIKit.button("CO-OP", 20)
 	coop.connect("pressed", self, "_on_coop")
-	menu_box.add_child(coop)
+	col.add(coop, Layout.button_h(20))
 	var settings = UIKit.button("SETTINGS", 20)
 	settings.connect("pressed", self, "_on_settings")
-	menu_box.add_child(settings)
+	col.add(settings, Layout.button_h(20))
 	var quit = UIKit.button("QUIT", 20)
 	quit.connect("pressed", self, "_on_quit")
-	menu_box.add_child(quit)
-	_gap_quit = UIKit.spacer(10)
-	menu_box.add_child(_gap_quit)
+	col.add(quit, Layout.button_h(20))
+	col.skip(6)
+	_fs_check = UIKit.checkbox("FULLSCREEN   (F11 or ALT+ENTER)", 17, Settings.fullscreen)
+	_fs_check.connect("toggled", self, "_on_fullscreen")
+	col.add(_fs_check, 30)
+	col.skip(4)
 	_hint = UIKit.label("WASD  SHIFT sprint  CTRL crouch  E interact  F light", 15, UIKit.TEXT_DIM, true)
-	menu_box.add_child(_hint)
-	_bias = UIKit.spacer(280)
-	menu_box.add_child(_bias)
-	_fit_menu()
-	var ver = UIKit.label(VERSION, 15, UIKit.TEXT_DIM, true)
-	_ver = ver
-	ver.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
-	ver.align = Label.ALIGN_RIGHT
-	root_ui.add_child(ver)
-	_fit_menu()
-	# settings overlay
+	col.add(_hint, 22)
+
+	_ver = UIKit.label(VERSION, 15, UIKit.TEXT_DIM, true)
+	_ver.align = Label.ALIGN_RIGHT
+	Layout.at(_ver, 1000, 686, 258, 22)
+	root_ui.add_child(_ver)
+
+	_build_settings()
+	_build_coop()
+
+func _build_settings() -> void:
 	settings_layer = Control.new()
-	settings_layer.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	Layout.at(settings_layer, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
 	settings_layer.visible = false
 	root_ui.add_child(settings_layer)
 	var bg = ColorRect.new()
 	bg.color = Color(0.01, 0.015, 0.02, 0.95)
-	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	Layout.at(bg, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
 	settings_layer.add_child(bg)
-	var panel = CanvasPanel.new()
-	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
-	panel.setup(Vector2(600, 640))
+	var panel = UIKit.panel(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM)
+	Layout.at(panel, 190, 80, 900, 560)
 	settings_layer.add_child(panel)
-	var scroll = ScrollContainer.new()
-	scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 22)
-	panel.add_child(scroll)
-	var holder = VBoxContainer.new()
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	holder.add_constant_override("separation", 8)
-	scroll.add_child(holder)
-	holder.add_child(UIKit.label("SETTINGS", 26, UIKit.ACCENT, false, true))
+	var title = UIKit.label("SETTINGS", 26, UIKit.ACCENT, false, true)
+	Layout.at(title, 24, 20, 400, 34)
+	panel.add_child(title)
 	var sp = load("res://scripts/ui/SettingsPanel.gd").new()
 	sp.build()
-	holder.add_child(sp)
+	Layout.at(sp, 24, 64, 852, 420)
+	panel.add_child(sp)
 	var back = UIKit.button("BACK", 18)
 	back.connect("pressed", self, "_close_settings")
-	holder.add_child(back)
-	_build_coop()
+	Layout.at(back, 24, 500, 160, 38)
+	panel.add_child(back)
 
 func _build_coop() -> void:
 	coop_layer = Control.new()
-	coop_layer.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	Layout.at(coop_layer, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
 	coop_layer.visible = false
 	root_ui.add_child(coop_layer)
 	var bg = ColorRect.new()
 	bg.color = Color(0.01, 0.015, 0.02, 0.96)
-	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	Layout.at(bg, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
 	coop_layer.add_child(bg)
-	var panel = CanvasPanel.new()
-	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
-	panel.setup(Vector2(760, 600))
+	var panel = UIKit.panel(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM)
+	Layout.at(panel, 190, 80, 900, 560)
 	coop_layer.add_child(panel)
-	var coop_scroll = ScrollContainer.new()
-	coop_scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 4)
-	panel.add_child(coop_scroll)
-	var margin = MarginContainer.new()
-	margin.set_anchors_and_margins_preset(Control.PRESET_WIDE)
-	margin.add_constant_override("margin_left", 26)
-	margin.add_constant_override("margin_right", 26)
-	margin.add_constant_override("margin_top", 22)
-	margin.add_constant_override("margin_bottom", 22)
-	coop_scroll.add_child(margin)
-	var box = VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_constant_override("separation", 10)
-	margin.add_child(box)
-	box.add_child(UIKit.label("CREW LINK", 30, UIKit.ACCENT, false, true))
-	var blurb = UIKit.label("A crew is one host and up to three salvagers. No relay: the host's machine is the server.\nEarly build: hosting, joining and both players loading the same run work. Solo is the fully tested path.", 15, UIKit.TEXT_DIM, true)
-	blurb.autowrap = true
-	box.add_child(blurb)
-	box.add_child(UIKit.spacer(6))
+	var title = UIKit.label("CREW LINK", 30, UIKit.ACCENT, false, true)
+	Layout.at(title, 24, 20, 600, 42)
+	panel.add_child(title)
+	# Two lines broken by hand: an autowrap label reports its whole unwrapped line
+	# as a minimum width, which is what pushed this panel sideways before.
+	var blurb = UIKit.label("A crew is one host and up to three salvagers. No relay: the host's machine is the server.\nEarly build: hosting, joining and both players loading the same run work. Solo is the tested path.", 15, UIKit.TEXT_DIM, true)
+	Layout.at(blurb, 24, 68, 852, 44)
+	panel.add_child(blurb)
 	var host_btn = UIKit.button("HOST A CREW", 20)
 	host_btn.connect("pressed", self, "_on_host")
-	box.add_child(host_btn)
+	Layout.at(host_btn, 24, 120, 220, Layout.button_h(20))
+	panel.add_child(host_btn)
 	coop_status = UIKit.label("Not hosting.", 15, UIKit.TEXT_DIM, true)
-	coop_status.autowrap = true
-	box.add_child(coop_status)
+	Layout.at(coop_status, 24, 172, 500, 22)
+	panel.add_child(coop_status)
 	coop_ip_label = UIKit.label("", 15, UIKit.TEXT_DIM, true)
-	coop_ip_label.autowrap = true
-	box.add_child(coop_ip_label)
+	Layout.at(coop_ip_label, 24, 196, 852, 44)
+	panel.add_child(coop_ip_label)
 	coop_start_btn = UIKit.button("START THE RUN", 20)
 	coop_start_btn.connect("pressed", self, "_on_coop_start")
 	coop_start_btn.visible = false
-	box.add_child(coop_start_btn)
-	box.add_child(UIKit.spacer(8))
-	box.add_child(UIKit.label("JOIN A CREW ON THIS NETWORK", 16, UIKit.ACCENT, false, true))
-	coop_lan_box = VBoxContainer.new()
-	coop_lan_box.add_constant_override("separation", 6)
-	box.add_child(coop_lan_box)
-	box.add_child(UIKit.spacer(6))
-	box.add_child(UIKit.label("OR TYPE THE HOST'S ADDRESS", 16, UIKit.ACCENT, false, true))
-	var row = HBoxContainer.new()
-	row.add_constant_override("separation", 8)
-	box.add_child(row)
-	coop_join_field = LineEdit.new()
+	Layout.at(coop_start_btn, 24, 244, 240, Layout.button_h(20))
+	panel.add_child(coop_start_btn)
+	var lan_head = UIKit.label("JOIN A CREW ON THIS NETWORK", 16, UIKit.ACCENT, false, true)
+	Layout.at(lan_head, 24, 298, 600, 24)
+	panel.add_child(lan_head)
+	coop_lan_box = Control.new()
+	Layout.at(coop_lan_box, 24, 326, 852, 102)
+	panel.add_child(coop_lan_box)
+	var addr_head = UIKit.label("OR TYPE THE HOST'S ADDRESS", 16, UIKit.ACCENT, false, true)
+	Layout.at(addr_head, 24, 438, 600, 24)
+	panel.add_child(addr_head)
+	coop_join_field = UIKit.field("127.0.0.1", 300)
 	coop_join_field.placeholder_text = "192.168.1.20"
-	coop_join_field.text = "127.0.0.1"
-	coop_join_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(coop_join_field)
+	Layout.at(coop_join_field, 24, 468, 300, 32)
+	panel.add_child(coop_join_field)
 	var join_btn = UIKit.button("JOIN", 18)
 	join_btn.connect("pressed", self, "_on_join")
-	row.add_child(join_btn)
+	Layout.at(join_btn, 336, 466, 110, Layout.button_h(18))
+	panel.add_child(join_btn)
 	var back = UIKit.button("BACK", 18)
 	back.connect("pressed", self, "_close_coop")
-	box.add_child(back)
+	Layout.at(back, 24, 508, 150, 38)
+	panel.add_child(back)
 
 func _on_coop() -> void:
-	if is_inside_tree():
-		get_tree().call_group("canvas_panels", "refit")
 	AudioDirector.play("ui_click", -6.0)
 	coop_layer.visible = true
 	Net.listen_for_lan()
@@ -334,17 +274,43 @@ func _refresh_lan() -> void:
 		c.queue_free()
 	var hosts = Net.lan_list()
 	if hosts.empty():
-		coop_lan_box.add_child(UIKit.label("No crews answering on this network yet", 15, UIKit.TEXT_DIM, true))
-	else:
-		for h in hosts:
-			var b = UIKit.button("%s   %s:%d" % [String(h["name"]), String(h["address"]), int(h["port"])], 16)
-			b.connect("pressed", self, "_on_lan_pick", [String(h["address"]), int(h["port"])])
-			coop_lan_box.add_child(b)
+		var none = UIKit.label("No crews answering on this network yet", 15, UIKit.TEXT_DIM, true)
+		Layout.at(none, 0, 0, 852, 22)
+		coop_lan_box.add_child(none)
+		return
+	var shown = 0
+	for h in hosts:
+		if shown >= 3:
+			break
+		var b = UIKit.button("%s   %s:%d" % [String(h["name"]), String(h["address"]), int(h["port"])], 16)
+		b.connect("pressed", self, "_on_lan_pick", [String(h["address"]), int(h["port"])])
+		Layout.at(b, 0, shown * 34.0, 420, 32)
+		coop_lan_box.add_child(b)
+		shown += 1
+	if hosts.size() > 3:
+		var more = UIKit.label("%d more crews answering" % (hosts.size() - 3), 15, UIKit.TEXT_DIM, true)
+		Layout.at(more, 0, shown * 34.0, 420, 22)
+		coop_lan_box.add_child(more)
 
 func _on_lan_pick(address: String, port: int) -> void:
 	AudioDirector.play("ui_confirm", -4.0)
 	Net.player_name = "CREW"
 	Net.join_game(address, port)
+
+func _on_fullscreen(on: bool) -> void:
+	if _fs_guard:
+		return
+	Settings.fullscreen = on
+	Settings.apply_display()
+	Settings.save_settings()
+
+func _sync_fullscreen() -> void:
+	if _fs_check == null:
+		return
+	if _fs_check.pressed != Settings.fullscreen:
+		_fs_guard = true
+		_fs_check.pressed = Settings.fullscreen
+		_fs_guard = false
 
 func _on_start() -> void:
 	AudioDirector.play("ui_confirm", -4.0)
@@ -352,8 +318,6 @@ func _on_start() -> void:
 	SceneFlow.goto("res://scenes/World.tscn")
 
 func _on_settings() -> void:
-	if is_inside_tree():
-		get_tree().call_group("canvas_panels", "refit")
 	AudioDirector.play("ui_click", -6.0)
 	settings_layer.visible = true
 

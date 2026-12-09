@@ -21,6 +21,7 @@ CONTROLS
   E          interact: pick up, open, deposit, leave
   Q          drop what you are carrying
   F          flashlight
+  F11        fullscreen (Alt+Enter does the same)
   Tab        scan
   Esc        pause and settings
 
@@ -53,9 +54,9 @@ spill, and the second one cost 11-14% of the frame for a glow you can barely
 see; the beam's edge is now carried by its own falloff instead.
 
 LAYOUT
-Every panel fits the window at render scales from 50% to 100% in the default
-1280x720 window. A panel taller than the window scrolls up and down. On a very
-small window (1024x600 at 50%) the ship computer's destination rows also scroll
-sideways, because three columns of text and a button do not fit in 512 pixels.
+The interface is drawn in one 1280x720 design space, and that space is scaled as
+a single image to fit the window. It is the same layout at every render scale
+and every window size, nothing scrolls sideways, and no panel needs scrolling to
+reach a button.
 
 No music, by design. Sound only.

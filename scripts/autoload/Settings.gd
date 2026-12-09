@@ -36,6 +36,7 @@ var render_scale_index = 0
 var _cfg = ConfigFile.new()
 
 func _ready():
+	pause_mode = Node.PAUSE_MODE_PROCESS
 	load_settings()
 	build_input_map()
 	apply_all()
@@ -144,6 +145,21 @@ func build_input_map() -> void:
 func apply_all() -> void:
 	apply_display()
 	apply_audio()
+
+# F11 and Alt+Enter work on every screen, including a paused game and the menus,
+# so fullscreen is never buried in the settings panel.
+func _input(event):
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var key := int(event.scancode)
+	if key == KEY_F11 or (key == KEY_ENTER and event.alt):
+		toggle_fullscreen()
+		get_tree().set_input_as_handled()
+
+func toggle_fullscreen() -> void:
+	fullscreen = not fullscreen
+	apply_display()
+	save_settings()
 
 func apply_display() -> void:
 	if fullscreen:

@@ -20,15 +20,19 @@ func _tool(mat: String) -> SurfaceTool:
 		_order.append(mat)
 	return _tools[mat]
 
-func add_quad(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, mat: String, uv_scale: float = 1.0, collide: bool = true) -> void:
+func add_quad(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, mat: String, uv_scale: float = 1.0, collide: bool = true, flip_winding: bool = false) -> void:
 	var normal = (p1 - p0).cross(p3 - p0).normalized()
 	var st = _tool(mat)
 	var u0 = Vector2(0, 0)
 	var u1 = Vector2(p0.distance_to(p1) / uv_scale, 0)
 	var u2 = Vector2(p0.distance_to(p1) / uv_scale, p0.distance_to(p3) / uv_scale)
 	var u3 = Vector2(0, p0.distance_to(p3) / uv_scale)
-	_emit(st, p0, p1, p2, normal, u0, u1, u2)
-	_emit(st, p0, p2, p3, normal, u0, u2, u3)
+	if flip_winding:
+		_emit(st, p0, p2, p1, normal, u0, u2, u1)
+		_emit(st, p0, p3, p2, normal, u0, u3, u2)
+	else:
+		_emit(st, p0, p1, p2, normal, u0, u1, u2)
+		_emit(st, p0, p2, p3, normal, u0, u2, u3)
 	if collide:
 		_collide(p0, p1, p2)
 		_collide(p0, p2, p3)
@@ -73,18 +77,22 @@ func add_box(center: Vector3, size: Vector3, mat: String, uv_scale: float = 1.0,
 		var basis = Basis(Vector3(0, 1, 0), deg2rad(rot_deg.y)) * Basis(Vector3(1, 0, 0), deg2rad(rot_deg.x)) * Basis(Vector3(0, 0, 1), deg2rad(rot_deg.z))
 		for i in range(c.size()):
 			c[i] = center + basis.xform(c[i] - center)
+	# Winding flipped for boxes: the corner order above walks each face
+	# counter-clockwise as seen from outside, which Godot treats as the back face.
+	# Unflipped, every box drew its far inside surface instead of its outside, so a
+	# box with a culling material rendered black and looked see-through.
 	if faces & 16:
-		add_quad(c[0], c[1], c[2], c[3], mat, uv_scale, collide)
+		add_quad(c[0], c[1], c[2], c[3], mat, uv_scale, collide, true)
 	if faces & 32:
-		add_quad(c[4], c[5], c[6], c[7], mat, uv_scale, collide)
+		add_quad(c[4], c[5], c[6], c[7], mat, uv_scale, collide, true)
 	if faces & 1:
-		add_quad(c[1], c[4], c[7], c[2], mat, uv_scale, collide)
+		add_quad(c[1], c[4], c[7], c[2], mat, uv_scale, collide, true)
 	if faces & 2:
-		add_quad(c[5], c[0], c[3], c[6], mat, uv_scale, collide)
+		add_quad(c[5], c[0], c[3], c[6], mat, uv_scale, collide, true)
 	if faces & 4:
-		add_quad(c[3], c[2], c[7], c[6], mat, uv_scale, collide)
+		add_quad(c[3], c[2], c[7], c[6], mat, uv_scale, collide, true)
 	if faces & 8:
-		add_quad(c[5], c[4], c[1], c[0], mat, uv_scale, collide)
+		add_quad(c[5], c[4], c[1], c[0], mat, uv_scale, collide, true)
 
 func add_cylinder(center: Vector3, radius: float, height: float, segments: int, mat: String, uv_scale: float = 1.0, collide: bool = true) -> void:
 	var st = _tool(mat)

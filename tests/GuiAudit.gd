@@ -1,6 +1,8 @@
 extends Node
-# GUI audit harness: captures each menu screen at whatever window size the run
-# was started with, so a layout that only works at one resolution shows up.
+# GUI audit for the menu screens: menu, co-op, settings, and settings while the
+# render scale changes underneath it. Each screen is also measured in design
+# space, so a control that sits outside the box it was drawn for is printed as
+# OUT instead of passing as a picture nobody measured.
 var menu = null
 
 func _ready():
@@ -17,67 +19,86 @@ func _wait(k: int):
 	for i in range(k):
 		yield(get_tree(), "idle_frame")
 
+func _bounds(root: Control, label: String) -> void:
+	var bad = []
+	var design = Rect2(Vector2.ZERO, Vector2(1280, 720))
+	_walk(root, design, bad)
+	if bad.empty():
+		print("BOUNDS ", label, " ok  canvas=", str(get_viewport().get_visible_rect().size), " scale=", str(root.rect_scale))
+	else:
+		for b in bad:
+			print("BOUNDS ", label, " OUT ", b)
+
+func _walk(parent: Control, box: Rect2, bad: Array) -> void:
+	for c in parent.get_children():
+		if not (c is Control):
+			continue
+		if not c.visible:
+			continue
+		var r = Rect2(box.position + c.rect_position, c.rect_size)
+		if r.position.x < box.position.x - 0.5 or r.position.y < box.position.y - 0.5 or r.end.x > box.end.x + 0.5 or r.end.y > box.end.y + 0.5:
+			var t = ""
+			if c is Label or c is Button:
+				t = String(c.text).substr(0, 30)
+			bad.append("%s%s rect=%s outside %s" % [c.get_class(), t, str(r), str(box)])
+		_walk(c, r, bad)
+
 func _run():
 	yield(_wait(12), "completed")
+	_bounds(menu.root_ui, "menu")
 	_save("ui_menu.png")
 	menu._on_coop()
-	if OS.get_environment("VS_WIDE") != "":
-		yield(_wait(8), "completed")
-		_dump_wide(menu.coop_layer, 0)
-		for sc in _find_scrolls(get_tree().get_root()):
-			var ch = sc.get_child(0) if sc.get_child_count() > 0 else null
-			print("DUMP2 rect=", str(sc.rect_size), " child_min=", (str(ch.get_minimum_size()) if ch != null else "-"), " vis=", sc.is_visible_in_tree())
-	yield(_wait(10), "completed")
+	yield(_wait(8), "completed")
+	_bounds(menu.root_ui, "coop")
 	_save("ui_coop.png")
 	menu.coop_layer.visible = false
-	yield(_wait(6), "completed")
 	menu._on_settings()
-	yield(_wait(10), "completed")
+	yield(_wait(8), "completed")
+	_bounds(menu.root_ui, "settings")
 	_save("ui_settings.png")
-	if OS.get_environment("VS_DUMP_SCROLL") != "":
-		for sc in _find_scrolls(get_tree().get_root()):
-			var child = sc.get_child(0) if sc.get_child_count() > 0 else null
-			print("DUMP scroll rect=", str(sc.rect_size), " child_min=", (str(child.get_minimum_size()) if child != null else "-"), " child_rect=", (str(child.rect_size) if child != null else "-"))
-			if child != null and OS.get_environment("VS_DUMP_COOP") != "" and sc.rect_size.x < 600.0:
-				for m in child.get_children():
-					for b in m.get_children():
-						for c in b.get_children():
-							print("   COOP ", c.get_class(), " min=", str(c.get_minimum_size()), " txt=", (c.text.substr(0,24) if c is Label else "-"))
 	var sp = _find_settings(get_tree().get_root())
-	if OS.get_environment("VS_SET_SHADOWS") != "" and sp != null:
-		sp._on_shadows(int(OS.get_environment("VS_SET_SHADOWS")))
-		yield(_wait(6), "completed")
-		print("CHOSE shadows=", Settings.shadows, " shadows_on=", Settings.shadow_enabled())
 	if sp != null:
-		print("SETTINGS canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale(), " shadows_on=", Settings.shadow_enabled())
 		sp._on_render_scale(3)
-		yield(_wait(14), "completed")
+		yield(_wait(12), "completed")
+		_bounds(menu.root_ui, "settings_at_100")
 		_save("ui_settings_100.png")
-		print("AFTER 100 canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
 		sp._on_render_scale(0)
-		yield(_wait(14), "completed")
+		yield(_wait(12), "completed")
+		_bounds(menu.root_ui, "settings_back_50")
 		_save("ui_settings_back50.png")
-		print("AFTER 50 canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
+	# Is a scaled canvas still clickable? Press the CO-OP button where it sits on
+	# the screen, in window pixels, and see whether the overlay opens.
+	menu.settings_layer.visible = false
+	yield(_wait(4), "completed")
+	var btn = _find_button(menu.root_ui, "CO-OP")
+	if btn != null:
+		var canvas = get_viewport().get_visible_rect().size
+		var win = OS.window_size
+		var mid = btn.get_global_transform().xform(btn.rect_size * 0.5)
+		var at = mid * (win / canvas)
+		var down = InputEventMouseButton.new()
+		down.button_index = BUTTON_LEFT
+		down.pressed = true
+		down.position = at
+		var up = InputEventMouseButton.new()
+		up.button_index = BUTTON_LEFT
+		up.pressed = false
+		up.position = at
+		Input.parse_input_event(down)
+		yield(_wait(2), "completed")
+		Input.parse_input_event(up)
+		yield(_wait(4), "completed")
+		print("CLICK co-op at ", str(at), " window=", str(win), " canvas=", str(canvas), " opened=", menu.coop_layer.visible)
 	get_tree().quit(0)
 
-func _dump_wide(n, depth: int) -> void:
-	if n is Control:
-		var ms = n.get_minimum_size()
-		if ms.x > 500.0:
-			var t = ""
-			if n is Label:
-				t = n.text.substr(0, 40).replace("\n", "|")
-			print("WIDE d=", depth, " ", n.get_class(), " min=", str(ms), " rect=", str(n.rect_size), " txt=", t)
+func _find_button(n: Node, text: String):
+	if n is Button and String(n.text) == text:
+		return n
 	for c in n.get_children():
-		_dump_wide(c, depth + 1)
-
-func _find_scrolls(n) -> Array:
-	var out = []
-	if n is ScrollContainer:
-		out.append(n)
-	for c in n.get_children():
-		out.append_array(_find_scrolls(c))
-	return out
+		var f = _find_button(c, text)
+		if f != null:
+			return f
+	return null
 
 func _find_settings(n):
 	if n.has_method("_on_render_scale"):

@@ -1,6 +1,7 @@
 extends Node
-# GUI audit for the two in-game overlays: the pause menu and the terminal, at
-# whatever render scale the run was started with.
+# GUI audit for the in-game screens: the pause menu (and settings inside it), and
+# the ship computer on all three tabs. Measured in design space as well as
+# captured, so a control outside its panel is printed as OUT.
 var world = null
 
 func _ready():
@@ -19,13 +20,26 @@ func _wait(k: int):
 	for i in range(k):
 		yield(get_tree(), "idle_frame")
 
-func _find_scrolls(n: Node) -> Array:
-	var out = []
-	if n is ScrollContainer:
-		out.append(n)
-	for c in n.get_children():
-		out.append_array(_find_scrolls(c))
-	return out
+func _bounds(root: Control, label: String) -> void:
+	var bad = []
+	_walk(root, Rect2(Vector2.ZERO, Vector2(1280, 720)), bad)
+	if bad.empty():
+		print("BOUNDS ", label, " ok  canvas=", str(get_viewport().get_visible_rect().size), " scale=", str(root.rect_scale))
+	else:
+		for b in bad:
+			print("BOUNDS ", label, " OUT ", b)
+
+func _walk(parent: Control, box: Rect2, bad: Array) -> void:
+	for c in parent.get_children():
+		if not (c is Control) or not c.visible:
+			continue
+		var r = Rect2(box.position + c.rect_position, c.rect_size)
+		if r.position.x < box.position.x - 0.5 or r.position.y < box.position.y - 0.5 or r.end.x > box.end.x + 0.5 or r.end.y > box.end.y + 0.5:
+			var t = ""
+			if c is Label or c is Button:
+				t = String(c.text).substr(0, 30)
+			bad.append("%s%s rect=%s outside %s" % [c.get_class(), t, str(r), str(box)])
+		_walk(c, r, bad)
 
 func _run():
 	var screen = OS.get_environment("VS_SCREEN")
@@ -36,16 +50,25 @@ func _run():
 	if screen == "terminal":
 		world.terminal_ui.open()
 		yield(_wait(14), "completed")
+		_bounds(world.terminal_ui.root, "terminal")
 		_save("ui_terminal.png")
-		if OS.get_environment("VS_SCROLL") == "bottom":
-			# Prove the rows below the fold are reachable, not clipped away.
-			for sc in _find_scrolls(world.terminal_ui.root):
-				sc.scroll_vertical = 100000
-			yield(_wait(6), "completed")
-			_save("ui_terminal_bottom.png")
+		for tab in ["scrap", "gear"]:
+			world.terminal_ui._set_tab(tab)
+			yield(_wait(10), "completed")
+			_bounds(world.terminal_ui.root, "terminal_" + tab)
+			_save("ui_terminal_" + tab + ".png")
+		world.terminal_ui._set_tab("mission")
+		yield(_wait(6), "completed")
+		world.terminal_ui.close()
 	else:
 		world.pause_menu.open()
 		yield(_wait(14), "completed")
+		_bounds(world.pause_menu.root, "pause")
 		_save("ui_pause.png")
+		world.pause_menu._show_settings()
+		yield(_wait(10), "completed")
+		_bounds(world.pause_menu.root, "pause_settings")
+		_save("ui_pause_settings.png")
+		world.pause_menu._show_main()
 	print("CANVAS ", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale(), " shadows_on=", Settings.shadow_enabled())
 	get_tree().quit(0)

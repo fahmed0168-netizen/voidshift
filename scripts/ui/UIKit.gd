@@ -98,6 +98,36 @@ static func bar(fill: Color, height: int = 10) -> ProgressBar:
 	pb.value = 100.0
 	return pb
 
+static func checkbox(text: String, size: int, on: bool) -> CheckBox:
+	var c = CheckBox.new()
+	c.text = text
+	c.pressed = on
+	c.add_font_override("font", font(size))
+	return c
+
+static func option(names: Array, selected: int, size: int = 18) -> OptionButton:
+	var o = OptionButton.new()
+	o.add_font_override("font", font(size))
+	for i in range(names.size()):
+		o.add_item(String(names[i]), i)
+	o.selected = int(clamp(selected, 0, names.size() - 1))
+	return o
+
+static func slider(value: float, minv: float, maxv: float, width: float) -> HSlider:
+	var s = HSlider.new()
+	s.min_value = minv
+	s.max_value = maxv
+	s.step = 0.01
+	s.value = clamp(value, minv, maxv)
+	s.rect_min_size = Vector2(width, 20)
+	return s
+
+static func field(text: String, width: float) -> LineEdit:
+	var f = LineEdit.new()
+	f.text = text
+	f.rect_min_size = Vector2(width, 30)
+	return f
+
 static func spacer(h: int) -> Control:
 	var c = Control.new()
 	c.rect_min_size = Vector2(0, h)

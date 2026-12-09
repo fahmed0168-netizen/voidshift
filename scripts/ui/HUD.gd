@@ -1,8 +1,10 @@
 extends CanvasLayer
-
 const UIKit = preload("res://scripts/ui/UIKit.gd")
+const Layout = preload("res://scripts/ui/Layout.gd")
+const DesignCanvas = preload("res://scripts/ui/DesignCanvas.gd")
 # In-game heads-up display: vitals, quota, location, interaction prompt and
 # transient notifications. Reads the player's signals, never its internals.
+# Drawn at fixed design coordinates, so it sits the same at every render scale.
 
 var root: Control
 var health_bar: ProgressBar
@@ -22,7 +24,7 @@ var fps_label: Label
 var voice_label: Label
 var radar_label: Label
 var _voice_t := 0.0
-var notice_box: VBoxContainer
+var notice_box: Control
 var vignette: ColorRect
 var world = null
 var player = null
@@ -44,82 +46,78 @@ func bind(player_ref, world_ref) -> void:
 
 func _build() -> void:
 	root = Control.new()
-	root.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	root.set_script(DesignCanvas)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
 	vignette = ColorRect.new()
 	vignette.color = Color(0.6, 0.05, 0.05, 0.0)
-	vignette.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Layout.at(vignette, 0, 0, DesignCanvas.DESIGN.x, DesignCanvas.DESIGN.y)
 	root.add_child(vignette)
 
-	var top_left = VBoxContainer.new()
-	top_left.set_anchors_and_margins_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 22)
-	top_left.add_constant_override("separation", 2)
-	root.add_child(top_left)
 	location_label = UIKit.label("SHIP", 20, UIKit.ACCENT, true)
+	Layout.at(location_label, 22, 18, 500, 28)
+	root.add_child(location_label)
 	moon_label = UIKit.label("MOON: -", 16, UIKit.TEXT_DIM, true)
+	Layout.at(moon_label, 22, 48, 500, 22)
+	root.add_child(moon_label)
 	quota_label = UIKit.label("QUOTA 0 / 0", 18, UIKit.TEXT, true)
+	Layout.at(quota_label, 22, 72, 400, 25)
+	root.add_child(quota_label)
 	credits_label = UIKit.label("CREDITS 0", 18, UIKit.WARN, true)
+	Layout.at(credits_label, 22, 98, 400, 25)
+	root.add_child(credits_label)
 	days_label = UIKit.label("DAYS 3", 18, UIKit.TEXT, true)
-	top_left.add_child(location_label)
-	top_left.add_child(moon_label)
-	top_left.add_child(quota_label)
-	top_left.add_child(credits_label)
-	top_left.add_child(days_label)
+	Layout.at(days_label, 22, 124, 400, 25)
+	root.add_child(days_label)
 
-	var vitals = VBoxContainer.new()
-	vitals.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 22)
-	vitals.add_constant_override("separation", 4)
-	root.add_child(vitals)
 	health_bar = UIKit.bar(Color(0.85, 0.25, 0.22), 12)
 	stamina_bar = UIKit.bar(Color(0.35, 0.8, 0.55), 8)
 	battery_bar = UIKit.bar(Color(0.95, 0.8, 0.35), 8)
 	health_label = UIKit.label("HEALTH 100", 14, UIKit.TEXT_DIM, true)
 	stamina_label = UIKit.label("STAMINA 100", 14, UIKit.TEXT_DIM, true)
 	battery_label = UIKit.label("BATTERY 100%", 14, UIKit.TEXT_DIM, true)
-	var hb = HBoxContainer.new()
-	hb.add_child(health_label)
-	hb.add_child(UIKit.hsep())
-	vitals.add_child(hb)
-	vitals.add_child(health_bar)
-	vitals.add_child(stamina_label)
-	vitals.add_child(stamina_bar)
-	vitals.add_child(battery_label)
-	vitals.add_child(battery_bar)
+	Layout.at(health_label, 22, 566, 220, 20)
+	Layout.at(health_bar, 22, 586, 220, 12)
+	Layout.at(stamina_label, 22, 600, 220, 20)
+	Layout.at(stamina_bar, 22, 620, 220, 8)
+	Layout.at(battery_label, 22, 630, 220, 20)
+	Layout.at(battery_bar, 22, 652, 220, 8)
+	root.add_child(health_label)
+	root.add_child(health_bar)
+	root.add_child(stamina_label)
+	root.add_child(stamina_bar)
+	root.add_child(battery_label)
+	root.add_child(battery_bar)
 
 	prompt_label = UIKit.label("", 20, UIKit.ACCENT, false, true)
-	prompt_label.set_anchors_and_margins_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 0)
-	prompt_label.rect_position = Vector2(-200, -120)
-	prompt_label.rect_size = Vector2(400, 30)
 	prompt_label.align = Label.ALIGN_CENTER
+	Layout.at(prompt_label, 440, 556, 400, 30)
 	root.add_child(prompt_label)
 
 	held_label = UIKit.label("", 16, UIKit.TEXT_DIM, true)
-	held_label.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
 	held_label.align = Label.ALIGN_RIGHT
+	Layout.at(held_label, 900, 686, 358, 22)
 	root.add_child(held_label)
 
 	fps_label = UIKit.label("", 14, UIKit.TEXT_DIM, true)
-	fps_label.set_anchors_and_margins_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
 	fps_label.align = Label.ALIGN_RIGHT
+	Layout.at(fps_label, 1000, 18, 258, 20)
 	root.add_child(fps_label)
 
 	radar_label = UIKit.label("", 15, UIKit.ACCENT, true)
-	radar_label.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 44)
 	radar_label.visible = false
+	Layout.at(radar_label, 22, 664, 520, 22)
 	root.add_child(radar_label)
 
 	voice_label = UIKit.label("VOICE  OFFLINE", 15, UIKit.TEXT_DIM, true)
-	voice_label.set_anchors_and_margins_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 22)
+	Layout.at(voice_label, 22, 688, 400, 22)
 	root.add_child(voice_label)
 
-	notice_box = VBoxContainer.new()
-	notice_box.set_anchors_and_margins_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 0)
-	notice_box.rect_position = Vector2(-220, 90)
-	notice_box.rect_size = Vector2(440, 100)
-	notice_box.add_constant_override("separation", 4)
+	notice_box = Control.new()
+	notice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Layout.at(notice_box, 420, 90, 440, 110)
 	root.add_child(notice_box)
 
 func _on_health(hp: float, max_hp: float) -> void:
@@ -228,7 +226,7 @@ func set_fps(value: int) -> void:
 func notify(text: String) -> void:
 	var l = UIKit.label(text, 18, UIKit.ACCENT, true)
 	l.align = Label.ALIGN_CENTER
-	l.rect_min_size = Vector2(440, 24)
+	Layout.at(l, 0, notice_box.get_child_count() * 26.0, 440, 24)
 	notice_box.add_child(l)
 	var t = Tween.new()
 	add_child(t)

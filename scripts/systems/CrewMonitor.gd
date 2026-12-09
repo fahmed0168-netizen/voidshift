@@ -29,4 +29,8 @@ func build(world_node, ship_builder) -> void:
 	mat.emission = Color(1, 1, 1)
 	mat.emission_energy = 1.0
 	mat.flags_unshaded = true
+	# A viewport texture arrives upside down on a mesh quad, so the wall monitor
+	# read as a mirror image. Flip the UVs rather than the viewport.
+	mat.uv1_scale = Vector3(1.0, -1.0, 1.0)
+	mat.uv1_offset = Vector3(0.0, 1.0, 0.0)
 	ship.monitor_screen.material_override = mat
