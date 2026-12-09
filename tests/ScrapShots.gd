@@ -38,7 +38,9 @@ func _run():
 			continue
 		var col = float(n % 5) - 2.0
 		var row = float(n / 5)
-		var pos = base + fwd * (3.6 + row * 0.85) + right * (col * 0.80)
+		# Tight cluster: the beam is a narrow cone, so a wide row would leave most
+		# pieces outside it and make the on/off comparison meaningless.
+		var pos = base + fwd * (2.7 + row * 0.7) + right * (col * 0.46)
 		pos.y = base.y + 0.45
 		item.linear_velocity = Vector3.ZERO
 		item.angular_velocity = Vector3.ZERO
@@ -47,12 +49,20 @@ func _run():
 		n += 1
 	for i in range(40):
 		yield(get_tree(), "idle_frame")
-	# Capture at the energy a full battery actually runs at, not the drained
-	# state the harness happens to land in.
-	world.player.flashlight.light_energy = 2.6
-	for i in range(6):
-		yield(get_tree(), "idle_frame")
+	# Full battery, so this is the normal in-game beam (1.2 energy above 20%
+	# charge), not the low-battery flicker.
+	world.player.battery = 100.0
 	print("flash on? vis=", world.player.flashlight.visible, " energy=", world.player.flashlight.light_energy, " range=", world.player.flashlight.spot_range, " state=", world.player.flashlight_on)
+	# An anomaly shard carries its own cyan point light; standing near one tints
+	# every piece in the frame. Switch off any world point light close to the
+	# cluster so the frame shows the scrap materials, not a coloured lamp.
+	var killed = 0
+	var centre = base + fwd * 3.0
+	for node in _all_lights(world):
+		if node is OmniLight and node.global_transform.origin.distance_to(centre) < 7.0:
+			node.light_energy = 0.0
+			killed += 1
+	print("nearby point lights switched off for the shot: ", killed)
 	_save("scrap_lit.png")
 	world.player.set_flashlight(false)
 	for i in range(10):
@@ -72,7 +82,7 @@ func _run():
 			continue
 		var col2 = float(n % 5) - 2.0
 		var row2 = float(n / 5)
-		var pos2 = base + fwd * (7.5 + row2 * 1.3) + right * (col2 * 1.35)
+		var pos2 = base + fwd * (7.5 + row2 * 1.3) + right * (col2 * 1.1)
 		pos2.y = base.y + 0.45
 		item.linear_velocity = Vector3.ZERO
 		item.angular_velocity = Vector3.ZERO
@@ -85,4 +95,27 @@ func _run():
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
 	_save("scrap_dark.png")
+	# Diagnostic only, never shipped as a value: drop the ambient light to see
+	# whether the beam alone can carry the read. This separates "materials are
+	# too bright" from "ambient is doing all the lifting".
+	if world._env != null:
+		world._env.ambient_light_energy = 0.12
+	for i in range(10):
+		yield(get_tree(), "idle_frame")
+	world.player.set_flashlight(true)
+	for i in range(10):
+		yield(get_tree(), "idle_frame")
+	_save("scrap_diag_lit.png")
+	world.player.set_flashlight(false)
+	for i in range(10):
+		yield(get_tree(), "idle_frame")
+	_save("scrap_diag_off.png")
 	get_tree().quit()
+
+func _all_lights(root: Node) -> Array:
+	var out = []
+	for c in root.get_children():
+		if c is Light:
+			out.append(c)
+		out += _all_lights(c)
+	return out

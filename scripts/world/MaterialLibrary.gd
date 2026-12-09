@@ -33,11 +33,14 @@ func _init(seed_value: int = 7):
 	# Industrial, low saturation: steel grey, rust brown, dull copper, dirty
 	# off-white. The boss, the band and the roughness have to carry the read, so
 	# nothing here is bright and nothing glows.
-	mats["scrap_a"] = _flat(Color(0.26, 0.19, 0.15), 0.64, 0.00, 0.45)
-	mats["scrap_b"] = _flat(Color(0.23, 0.25, 0.27), 0.44, 0.05, 0.75)
-	mats["scrap_c"] = _flat(Color(0.29, 0.19, 0.16), 0.56, 0.00, 0.50)
-	mats["scrap_d"] = _flat(Color(0.27, 0.27, 0.24), 0.64, 0.00, 0.40)
-	mats["scrap_e"] = _flat(Color(0.31, 0.32, 0.34), 0.36, 0.08, 0.90)
+	# Bodies are dull and dark so ambient light barely lifts them; the beam has
+	# to find the bare metal parts, which are the only smooth surfaces here.
+	mats["scrap_a"] = _flat(Color(0.23, 0.17, 0.13), 0.82, 0.00, 0.22)
+	mats["scrap_b"] = _flat(Color(0.20, 0.22, 0.24), 0.72, 0.04, 0.30)
+	mats["scrap_c"] = _flat(Color(0.25, 0.16, 0.14), 0.80, 0.00, 0.24)
+	mats["scrap_d"] = _flat(Color(0.24, 0.24, 0.21), 0.84, 0.00, 0.20)
+	mats["scrap_e"] = _flat(Color(0.27, 0.28, 0.30), 0.70, 0.06, 0.34)
+	mats["scrap_metal"] = _flat(Color(0.34, 0.35, 0.37), 0.14, 0.10, 1.00)
 	mats["monster_skin"] = _flat(Color(0.09, 0.08, 0.08), 0.95, 0.0)
 	mats["monster_eye"] = _emissive(Color(0.9, 0.55, 0.15), 3.0)
 	mats["monster_plate"] = _flat(Color(0.12, 0.115, 0.11), 0.88, 0.12)
