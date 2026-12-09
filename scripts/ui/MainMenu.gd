@@ -5,7 +5,7 @@ const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 # Title screen: a slow orbit around a derelict hull, with the menu over it.
 
-const VERSION := "v1.42.0"
+const VERSION := "v1.43.0"
 
 var cam: Camera
 var _t = 0.0
@@ -181,7 +181,7 @@ func _build_coop() -> void:
 	box.add_constant_override("separation", 10)
 	margin.add_child(box)
 	box.add_child(UIKit.label("CREW LINK", 30, UIKit.ACCENT, false, true))
-	var blurb = UIKit.label("A crew is one host and up to three salvagers. No relay: the host's machine is the server.\nEarly build: hosting and joining work. Solo is the fully tested path.", 15, UIKit.TEXT_DIM, true)
+	var blurb = UIKit.label("A crew is one host and up to three salvagers. No relay: the host's machine is the server.\nEarly build: hosting, joining and both players loading the same run work. Solo is the fully tested path.", 15, UIKit.TEXT_DIM, true)
 	blurb.autowrap = true
 	box.add_child(blurb)
 	box.add_child(UIKit.spacer(6))

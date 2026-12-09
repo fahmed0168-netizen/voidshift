@@ -31,7 +31,9 @@ resolution or turn shadows off. The game is built to run on a GeForce GT 210.
 
 CO-OP
 Co-op is in the build and not finished. The menu's CO-OP panel hosts a crew or
-joins one by address, and hosting and joining do work, but solo is the fully
-tested path. Play solo first.
+joins one by address. Hosting, joining, and both players loading the same run
+on the same seed work, and each player sees the other's crew member. A full
+run played together has not been tested yet, so solo is still the fully tested
+path. Play solo first.
 
 No music, by design. Sound only.
