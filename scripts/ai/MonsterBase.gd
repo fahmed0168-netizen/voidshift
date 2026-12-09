@@ -280,7 +280,11 @@ func _think(_delta) -> void:
 		last_known_player = player.global_transform.origin
 		has_last_known = true
 		if dist <= attack_range and attack_cooldown <= 0.0:
-			_set_state(State.ATTACK)
+			# Only enter the attack once. Re-entering every think tick (10x a
+			# second) reset state_time and the windup never elapsed, so a
+			# monster standing on top of the player never dealt damage.
+			if state != State.ATTACK:
+				_set_state(State.ATTACK)
 			return
 		if state != State.CHASE:
 			_set_state(State.CHASE)
