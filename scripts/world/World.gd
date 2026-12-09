@@ -132,7 +132,7 @@ func _setup_environment() -> void:
 	_env.background_sky = sky
 	_env.ambient_light_color = Color(0.34, 0.37, 0.42)
 	_env.ambient_light_sky_contribution = 0.0
-	_env.ambient_light_energy = 0.45
+	_env.ambient_light_energy = 0.20
 	_env.fog_enabled = Settings.fog_enabled()
 	_env.fog_color = Color(0.05, 0.06, 0.07)
 	_env.fog_depth_begin = 5.0

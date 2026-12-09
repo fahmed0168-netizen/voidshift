@@ -1,7 +1,8 @@
 extends Node
-# One frame of every scrap type laid out in front of the player's own camera,
-# flashlight on, so the material pass is judged by pixels rather than by
-# parameters.
+# Frames of every scrap type laid out in front of the player's own camera, beam
+# on and beam off, so the material and lighting passes are judged by pixels.
+# Optional environment: VS_AMBIENT overrides ambient light energy for the run,
+# VS_TAG names the files. Neither is used by the game itself.
 var world = null
 
 func _ready():
@@ -15,17 +16,33 @@ func _save(name: String):
 	var err = img.save_png("user://" + name)
 	print("saved ", name, " err=", err)
 
+func _all_lights(root: Node) -> Array:
+	var out = []
+	for c in root.get_children():
+		if c is Light:
+			out.append(c)
+		out += _all_lights(c)
+	return out
+
 func _run():
 	yield(get_tree(), "idle_frame")
 	yield(get_tree(), "idle_frame")
+	var tag = OS.get_environment("VS_TAG")
+	if tag == "":
+		tag = "scrap"
 	world.pinned_gen_seed = 20251208
 	world.launch(0)
 	for i in range(8):
 		yield(get_tree(), "idle_frame")
 	world.enter_facility(false)
 	world.player.set_flashlight(true)
+	world.player.battery = 100.0
 	for i in range(12):
 		yield(get_tree(), "idle_frame")
+	var amb = OS.get_environment("VS_AMBIENT")
+	if amb != "" and world._env != null:
+		world._env.ambient_light_energy = float(amb)
+		print("ambient energy overridden to ", world._env.ambient_light_energy)
 	var base = world.player.global_transform.origin
 	var b = world.player.global_transform.basis
 	var fwd = -b.z
@@ -45,35 +62,27 @@ func _run():
 		item.linear_velocity = Vector3.ZERO
 		item.angular_velocity = Vector3.ZERO
 		item.global_transform.origin = pos
-		print("item ", n, " ", item.display_name, " mat=", String(item.entry["mat"]), " at ", pos)
+		print("item ", n, " ", item.display_name, " mat=", String(item.entry["mat"]))
 		n += 1
+	# World lamps and the shard's own cyan glow both tint a close-up; kill every
+	# point light so the frame shows the beam and the ambient, nothing else.
+	var killed = 0
+	if OS.get_environment("VS_KEEPLIGHTS") == "":
+		for node in _all_lights(world):
+			if node is OmniLight:
+				node.light_energy = 0.0
+				killed += 1
+	print("point lights switched off for the shot: ", killed)
 	for i in range(40):
 		yield(get_tree(), "idle_frame")
-	# Full battery, so this is the normal in-game beam (1.2 energy above 20%
-	# charge), not the low-battery flicker.
-	world.player.battery = 100.0
-	print("flash on? vis=", world.player.flashlight.visible, " energy=", world.player.flashlight.light_energy, " range=", world.player.flashlight.spot_range, " state=", world.player.flashlight_on)
-	# An anomaly shard carries its own cyan point light; standing near one tints
-	# every piece in the frame. Switch off any world point light close to the
-	# cluster so the frame shows the scrap materials, not a coloured lamp.
-	var killed = 0
-	var centre = base + fwd * 3.0
-	for node in _all_lights(world):
-		if node is OmniLight and node.global_transform.origin.distance_to(centre) < 7.0:
-			node.light_energy = 0.0
-			killed += 1
-	print("nearby point lights switched off for the shot: ", killed)
-	_save("scrap_lit.png")
+	print("flash on? vis=", world.player.flashlight.visible, " energy=", world.player.flashlight.light_energy,
+		" colour=", world.player.flashlight.light_color, " range=", world.player.flashlight.spot_range)
+	_save(tag + "_lit.png")
 	world.player.set_flashlight(false)
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
-	print("flash off? vis=", world.player.flashlight.visible, " energy=", world.player.flashlight.light_energy)
-	_save("scrap_lit_off.png")
+	_save(tag + "_off.png")
 	world.player.set_flashlight(true)
-	for i in range(10):
-		yield(get_tree(), "idle_frame")
-	# Same camera, same items, moved out to 7.5 m: does scrap still read as an
-	# object at the range a player first spots loot?
 	n = 0
 	for item in world.scrap_items:
 		if n >= 10:
@@ -90,32 +99,5 @@ func _run():
 		n += 1
 	for i in range(30):
 		yield(get_tree(), "idle_frame")
-	_save("scrap_far.png")
-	world.player.set_flashlight(false)
-	for i in range(10):
-		yield(get_tree(), "idle_frame")
-	_save("scrap_dark.png")
-	# Diagnostic only, never shipped as a value: drop the ambient light to see
-	# whether the beam alone can carry the read. This separates "materials are
-	# too bright" from "ambient is doing all the lifting".
-	if world._env != null:
-		world._env.ambient_light_energy = 0.12
-	for i in range(10):
-		yield(get_tree(), "idle_frame")
-	world.player.set_flashlight(true)
-	for i in range(10):
-		yield(get_tree(), "idle_frame")
-	_save("scrap_diag_lit.png")
-	world.player.set_flashlight(false)
-	for i in range(10):
-		yield(get_tree(), "idle_frame")
-	_save("scrap_diag_off.png")
+	_save(tag + "_far.png")
 	get_tree().quit()
-
-func _all_lights(root: Node) -> Array:
-	var out = []
-	for c in root.get_children():
-		if c is Light:
-			out.append(c)
-		out += _all_lights(c)
-	return out
