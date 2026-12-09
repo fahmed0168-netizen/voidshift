@@ -1,0 +1,51 @@
+extends Node
+# GUI audit harness: captures each menu screen at whatever window size the run
+# was started with, so a layout that only works at one resolution shows up.
+var menu = null
+
+func _ready():
+	menu = load("res://scenes/MainMenu.tscn").instance()
+	add_child(menu)
+	call_deferred("_run")
+
+func _save(n: String):
+	var img = get_viewport().get_texture().get_data()
+	img.flip_y()
+	print("SAVED ", n, " size=", str(img.get_size()), " err=", img.save_png("user://" + n))
+
+func _wait(k: int):
+	for i in range(k):
+		yield(get_tree(), "idle_frame")
+
+func _run():
+	yield(_wait(12), "completed")
+	_save("ui_menu.png")
+	menu._on_coop()
+	yield(_wait(10), "completed")
+	_save("ui_coop.png")
+	menu.coop_layer.visible = false
+	yield(_wait(6), "completed")
+	menu._on_settings()
+	yield(_wait(10), "completed")
+	_save("ui_settings.png")
+	var sp = _find_settings(get_tree().get_root())
+	if sp != null:
+		print("SETTINGS canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
+		sp._on_render_scale(3)
+		yield(_wait(14), "completed")
+		_save("ui_settings_100.png")
+		print("AFTER 100 canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
+		sp._on_render_scale(0)
+		yield(_wait(14), "completed")
+		_save("ui_settings_back50.png")
+		print("AFTER 50 canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
+	get_tree().quit(0)
+
+func _find_settings(n):
+	if n.has_method("_on_render_scale"):
+		return n
+	for c in n.get_children():
+		var f = _find_settings(c)
+		if f != null:
+			return f
+	return null

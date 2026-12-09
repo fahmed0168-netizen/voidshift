@@ -137,6 +137,10 @@ func _on_render_scale(index: int) -> void:
 	Settings.render_scale_index = index
 	Settings.save_settings()
 	_save()
+	# The render scale changes the size of the canvas every screen is drawn into,
+	# so panels sized for the old canvas have to be re-capped now, not on reopen.
+	if is_inside_tree():
+		get_tree().call_group("canvas_panels", "refit")
 
 func _on_fog(index: int) -> void:
 	Settings.fog_quality = index

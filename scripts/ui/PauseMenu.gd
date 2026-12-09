@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const UIKit = preload("res://scripts/ui/UIKit.gd")
+const CanvasPanel = preload("res://scripts/ui/CanvasPanel.gd")
 # Esc menu: resume, settings, leave the run.
 
 var world = null
@@ -20,12 +21,9 @@ func build(world_ref) -> void:
 	bg.color = Color(0.01, 0.015, 0.02, 0.85)
 	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	root.add_child(bg)
-	var panel = Panel.new()
+	var panel = CanvasPanel.new()
 	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
-	panel.rect_min_size = Vector2(560, 520)
-	panel.set_anchors_and_margins_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
-	panel.rect_position = Vector2(-280, -260)
-	panel.rect_size = Vector2(560, 520)
+	panel.setup(Vector2(560, 520))
 	root.add_child(panel)
 	var scroll = ScrollContainer.new()
 	scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 24)

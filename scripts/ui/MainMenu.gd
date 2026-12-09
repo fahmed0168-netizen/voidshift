@@ -1,6 +1,7 @@
 extends Spatial
 
 const UIKit = preload("res://scripts/ui/UIKit.gd")
+const CanvasPanel = preload("res://scripts/ui/CanvasPanel.gd")
 const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 # Title screen: a slow orbit around a derelict hull, with the menu over it.
@@ -129,12 +130,9 @@ func _build_ui() -> void:
 	bg.color = Color(0.01, 0.015, 0.02, 0.95)
 	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	settings_layer.add_child(bg)
-	var panel = Panel.new()
+	var panel = CanvasPanel.new()
 	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
-	panel.set_anchors_and_margins_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
-	panel.rect_min_size = Vector2(600, 640)
-	panel.rect_position = Vector2(-300, -320)
-	panel.rect_size = Vector2(600, 640)
+	panel.setup(Vector2(600, 640))
 	settings_layer.add_child(panel)
 	var scroll = ScrollContainer.new()
 	scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 22)
@@ -161,20 +159,20 @@ func _build_coop() -> void:
 	bg.color = Color(0.01, 0.015, 0.02, 0.96)
 	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	coop_layer.add_child(bg)
-	var panel = Panel.new()
+	var panel = CanvasPanel.new()
 	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.99), UIKit.ACCENT_DIM, 1))
-	panel.rect_min_size = Vector2(760, 600)
-	panel.rect_size = Vector2(760, 600)
-	panel.set_anchors_and_margins_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 0)
-	panel.rect_position = Vector2(-380, -300)
+	panel.setup(Vector2(760, 600))
 	coop_layer.add_child(panel)
+	var coop_scroll = ScrollContainer.new()
+	coop_scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 4)
+	panel.add_child(coop_scroll)
 	var margin = MarginContainer.new()
 	margin.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	margin.add_constant_override("margin_left", 26)
 	margin.add_constant_override("margin_right", 26)
 	margin.add_constant_override("margin_top", 22)
 	margin.add_constant_override("margin_bottom", 22)
-	panel.add_child(margin)
+	coop_scroll.add_child(margin)
 	var box = VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -221,6 +219,8 @@ func _build_coop() -> void:
 	box.add_child(back)
 
 func _on_coop() -> void:
+	if is_inside_tree():
+		get_tree().call_group("canvas_panels", "refit")
 	AudioDirector.play("ui_click", -6.0)
 	coop_layer.visible = true
 	Net.listen_for_lan()
@@ -293,6 +293,8 @@ func _on_start() -> void:
 	SceneFlow.goto("res://scenes/World.tscn")
 
 func _on_settings() -> void:
+	if is_inside_tree():
+		get_tree().call_group("canvas_panels", "refit")
 	AudioDirector.play("ui_click", -6.0)
 	settings_layer.visible = true
 
