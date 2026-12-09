@@ -20,6 +20,7 @@ var velocity = Vector3.ZERO
 var head: Spatial
 var camera: Camera
 var flashlight: SpotLight
+var spill: SpotLight
 var hand: Spatial
 var collider: CollisionShape
 
@@ -101,8 +102,10 @@ func _build_flashlight() -> void:
 	var lens = 1.3 if GameState.equipment_count("lens") > 0 else 1.0
 	flashlight.spot_range = Consts.FLASHLIGHT_RANGE * lens
 	flashlight.spot_angle = Consts.FLASHLIGHT_ANGLE
-	flashlight.spot_angle_attenuation = 2.2
-	flashlight.spot_attenuation = 1.35
+	# A flat disc with a defined edge reads as a beam; the old 2.2 made a soft
+	# radial blob with no cone boundary.
+	flashlight.spot_angle_attenuation = 0.75
+	flashlight.spot_attenuation = 1.15
 	flashlight.light_energy = 2.6
 	flashlight.light_color = Color(1.0, 0.96, 0.86)
 	flashlight.light_specular = 0.25
@@ -110,6 +113,21 @@ func _build_flashlight() -> void:
 	flashlight.translation = Vector3(0.12, -0.08, -0.1)
 	flashlight.visible = false
 	camera.add_child(flashlight)
+	# Dimmer, wider spill outside the cone, so the edge is visible against it.
+	# No shadows: this light exists to shape the falloff, not to cast.
+	spill = SpotLight.new()
+	spill.name = "FlashlightSpill"
+	spill.spot_range = Consts.FLASHLIGHT_RANGE * lens * 0.85
+	spill.spot_angle = Consts.FLASHLIGHT_ANGLE * 1.9
+	spill.spot_angle_attenuation = 2.8
+	spill.spot_attenuation = 1.6
+	spill.light_energy = 0.0
+	spill.light_color = Color(1.0, 0.96, 0.86)
+	spill.light_specular = 0.0
+	spill.shadow_enabled = false
+	spill.translation = Vector3(0.12, -0.08, -0.1)
+	spill.visible = false
+	camera.add_child(spill)
 
 func _input(event):
 	if dead:
@@ -235,11 +253,17 @@ func _handle_flashlight(delta):
 		elif battery < 20.0:
 			_flash_time += delta
 			flashlight.light_energy = 1.4 + 0.9 * abs(sin(_flash_time * 6.0)) if fmod(_flash_time, 3.0) < 1.2 else 2.1
+			_sync_spill()
 			if not _low_battery_warned:
 				_low_battery_warned = true
 				AudioDirector.play("beep", -14.0, 0.6)
 		else:
 			flashlight.light_energy = 1.2
+			_sync_spill()
+
+func _sync_spill() -> void:
+	if spill != null:
+		spill.light_energy = flashlight.light_energy * 0.32
 
 func set_flashlight(on: bool) -> void:
 	if on and battery <= 0.0:
@@ -247,6 +271,9 @@ func set_flashlight(on: bool) -> void:
 		return
 	flashlight_on = on
 	flashlight.visible = on
+	if spill != null:
+		spill.visible = on
+		_sync_spill()
 	AudioDirector.play_at("flashlight_click", global_transform.origin, -6.0, rand_range(0.96, 1.04))
 
 func toggle_flashlight() -> void:

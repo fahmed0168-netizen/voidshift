@@ -9,10 +9,10 @@ func _init(seed_value: int = 7):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	mats["floor"] = _blotch_mat(0.95, 3.4, Color(0.52, 0.52, 0.54), Color(0.30, 0.30, 0.32), rng, 0.05, 26.0, 6.0)
-	mats["wall"] = _blotch_mat(0.9, 1.1, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng)
+	mats["wall"] = _blotch_mat(0.9, 1.1, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng, 0.0, 34.0, 5.0, 0.17, 256)
 	# Two tonal variants, so neighbouring panels are not the same shade.
-	mats["wall_b"] = _blotch_mat(0.9, 1.1, Color(0.48, 0.47, 0.43), Color(0.26, 0.25, 0.23), rng)
-	mats["wall_c"] = _blotch_mat(0.9, 1.1, Color(0.62, 0.61, 0.56), Color(0.38, 0.37, 0.34), rng)
+	mats["wall_b"] = _blotch_mat(0.9, 1.1, Color(0.48, 0.47, 0.43), Color(0.26, 0.25, 0.23), rng, 0.0, 34.0, 5.0, 0.17, 256)
+	mats["wall_c"] = _blotch_mat(0.9, 1.1, Color(0.62, 0.61, 0.56), Color(0.38, 0.37, 0.34), rng, 0.0, 34.0, 5.0, 0.17, 256)
 	mats["ceiling"] = _blotch_mat(1.0, 2.2, Color(0.40, 0.40, 0.42), Color(0.22, 0.22, 0.24), rng, 0.0, 30.0, 7.0)
 	mats["rust"] = _noise_mat(0.85, 3.0, Color(0.55, 0.33, 0.20), Color(0.28, 0.16, 0.10), rng, 0.1)
 	mats["metal"] = _noise_mat(0.35, 4.0, Color(0.62, 0.64, 0.66), Color(0.38, 0.39, 0.42), rng, 0.15)
@@ -106,7 +106,7 @@ func _noise_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, r
 # Walls: one slow noise for big blotches plus a gentle second pass, with the
 # contrast compressed into 0.62-1.0 of the base tone. Full-range noise at wall
 # uv scale reads as speckled static up close, which looks noisy, not dirty.
-func _blotch_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, rng: RandomNumberGenerator, metallic: float = 0.0, period: float = 34.0, grain_period: float = 8.0) -> SpatialMaterial:
+func _blotch_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, rng: RandomNumberGenerator, metallic: float = 0.0, period: float = 34.0, grain_period: float = 8.0, grain_w: float = 0.06, res: int = 128) -> SpatialMaterial:
 	var blotch = OpenSimplexNoise.new()
 	blotch.seed = int(rng.randi_range(1, 100000))
 	blotch.octaves = 2
@@ -119,13 +119,13 @@ func _blotch_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, 
 	grain.persistence = 0.2
 	var mid: Color = bright.linear_interpolate(dark, 0.45)
 	var img = Image.new()
-	img.create(128, 128, false, Image.FORMAT_RGB8)
+	img.create(res, res, false, Image.FORMAT_RGB8)
 	img.lock()
-	for y in range(128):
-		for x in range(128):
+	for y in range(res):
+		for x in range(res):
 			var b: float = (blotch.get_noise_2d(float(x) * 2.0, float(y) * 2.0) + 1.0) * 0.5
 			var g: float = (grain.get_noise_2d(float(x) * 2.0, float(y) * 2.0) + 1.0) * 0.5
-			var k: float = 0.80 + 0.14 * b + 0.06 * g
+			var k: float = 0.80 + 0.14 * b + grain_w * g
 			img.set_pixel(x, y, mid * k)
 	img.unlock()
 	var tex = ImageTexture.new()
