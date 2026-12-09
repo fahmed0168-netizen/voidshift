@@ -49,6 +49,13 @@ func build() -> void:
 	fog.selected = Settings.fog_quality
 	fog.connect("item_selected", self, "_on_fog")
 	add_child(_row("Fog", fog))
+	var rs = OptionButton.new()
+	rs.add_font_override("font", UIKit.font(18))
+	for i in range(Settings.RENDER_SCALE_NAMES.size()):
+		rs.add_item(Settings.RENDER_SCALE_NAMES[i], i)
+	rs.selected = Settings.render_scale_index
+	rs.connect("item_selected", self, "_on_render_scale")
+	add_child(_row("Render scale", rs))
 	var fps = CheckBox.new()
 	fps.text = "Show FPS counter"
 	fps.pressed = Settings.show_fps
@@ -124,6 +131,11 @@ func _on_vsync(pressed: bool) -> void:
 
 func _on_shadows(index: int) -> void:
 	Settings.shadows = index
+	_save()
+
+func _on_render_scale(index: int) -> void:
+	Settings.render_scale_index = index
+	Settings.save_settings()
 	_save()
 
 func _on_fog(index: int) -> void:

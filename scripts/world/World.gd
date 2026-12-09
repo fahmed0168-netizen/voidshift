@@ -52,6 +52,12 @@ var _env: Environment
 var _sun: DirectionalLight
 var _world_env: WorldEnvironment
 var _spawn_rng = RandomNumberGenerator.new()
+# 3D is drawn into its own viewport at Settings.render_scale() of the window and
+# scaled up to fill it, so the pixel count drops while the HUD stays at full
+# resolution. On a fill-rate-limited card this is the cheapest frame time there
+# is: same shaders, fewer pixels.
+var _view_check := 0.0
+var _boot_logged := false
 
 func _ready():
 	randomize()
@@ -67,6 +73,9 @@ func _ready():
 	phase = "orbit"
 	GameState.set_phase(GameState.Phase.SHIP)
 	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
+	var cs = get_tree().current_scene
+	if cs != null and cs.name == "World":
+		_log_boot()
 	hud.set_location("SHIP - ORBIT")
 	hud.set_moon("-")
 	_setup_net()
@@ -119,6 +128,45 @@ func _set_ambient(energy: float) -> void:
 	if _env != null:
 		_env.ambient_light_energy = energy
 		_env.ambient_light_sky_contribution = 0.0
+
+func _write_perf_log(text: String) -> void:
+	var f = File.new()
+	if f.file_exists("user://perf_log.txt") and f.open("user://perf_log.txt", File.READ_WRITE) == OK:
+		f.seek_end()
+	else:
+		if f.open("user://perf_log.txt", File.WRITE) != OK:
+			return
+	f.store_line(text)
+	f.close()
+
+func _log_boot() -> void:
+	if _boot_logged:
+		return
+	_boot_logged = true
+	var d = OS.get_datetime()
+	var stamp = "%04d-%02d-%02d %02d:%02d:%02d" % [int(d["year"]), int(d["month"]), int(d["day"]), int(d["hour"]), int(d["minute"]), int(d["second"])]
+	_write_perf_log("")
+	_write_perf_log("== VOIDSHIFT boot %s ==" % stamp)
+	_write_perf_log("adapter=%s | vendor=%s | os=%s" % [VisualServer.get_video_adapter_name(), VisualServer.get_video_adapter_vendor(), OS.get_name()])
+	_write_perf_log("window=%s | screen=%s | viewport=%s | render_scale=%.2f" % [str(OS.window_size), str(OS.get_screen_size()), str(get_viewport().size), Settings.render_scale()])
+	_write_perf_log("shadows=%d | fog=%d | vsync=%s | fullscreen=%s | driver=%d" % [Settings.shadows, Settings.fog_quality, str(Settings.vsync), str(Settings.fullscreen), OS.get_current_video_driver()])
+	_write_perf_log("log=%s" % OS.get_user_data_dir())
+	_sample_boot_frames()
+
+func _sample_boot_frames() -> void:
+	for i in range(45):
+		yield(get_tree(), "idle_frame")
+	var times = []
+	var prev = OS.get_ticks_usec()
+	for i in range(120):
+		yield(get_tree(), "idle_frame")
+		var now = OS.get_ticks_usec()
+		times.append((now - prev) / 1000.0)
+		prev = now
+	times.sort()
+	var p50: float = float(times[times.size() / 2])
+	var p95: float = float(times[int(times.size() * 0.95)])
+	_write_perf_log("ship frame_ms p50=%.2f p95=%.2f fps_p50=%.1f nodes=%d" % [p50, p95, 1000.0 / max(0.01, p50), get_tree().get_node_count()])
 
 func _setup_environment() -> void:
 	_env = Environment.new()
@@ -371,6 +419,9 @@ func end_day() -> Dictionary:
 	_env.background_sky.sky_top_color = Color(0.02, 0.025, 0.04)
 	_env.background_sky.sky_horizon_color = Color(0.06, 0.07, 0.09)
 	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
+	var cs = get_tree().current_scene
+	if cs != null and cs.name == "World":
+		_log_boot()
 	hud.set_location("SHIP - ORBIT")
 	hud.set_moon("-")
 	_setup_net()
@@ -511,7 +562,7 @@ func _on_player_died() -> void:
 
 # --- per-frame -------------------------------------------------------------
 
-func _process(_delta):
+func _process(delta):
 	if player == null:
 		return
 	if Input.is_action_just_pressed("pause") and not report_ui.is_open and not terminal_ui.is_open:

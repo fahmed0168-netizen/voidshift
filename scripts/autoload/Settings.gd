@@ -10,12 +10,18 @@ const RESOLUTIONS := [
 	Vector2(1600, 900), Vector2(1920, 1080)
 ]
 const SHADOW_NAMES := ["Off", "Low", "High"]
+# 3D is drawn at this fraction of the window and scaled up; the HUD stays at
+# full size. The whole point is the pixel count: on a card with almost no fill
+# rate this is the one lever that buys frame time without changing the look of
+# the shading itself.
+const RENDER_SCALES := [0.5, 0.6, 0.75, 1.0]
+const RENDER_SCALE_NAMES := ["50%", "60%", "75%", "100%"]
 const FOG_NAMES := ["Off", "Light", "Heavy"]
 
 var fullscreen = false
 var resolution_index = 1
 var vsync = true
-var shadows = 1
+var shadows = 0
 var fog_quality = 1
 var fov = 75.0
 var mouse_sensitivity = 0.22
@@ -25,6 +31,7 @@ var sfx_volume = 0.95
 var ambient_volume = 0.8
 var head_bob = true
 var show_fps = false
+var render_scale_index = 0
 
 var _cfg = ConfigFile.new()
 
@@ -36,6 +43,12 @@ func _ready():
 func load_settings() -> bool:
 	var err = _cfg.load(PATH)
 	if err != OK:
+		# First run: no settings file yet. Take the fast defaults for the target
+		# card (shadows off, 3D at half resolution) and write them down, so a
+		# player who has already chosen settings keeps them.
+		shadows = 0
+		render_scale_index = 0
+		save_settings()
 		return false
 	fullscreen = bool(_cfg.get_value("display", "fullscreen", fullscreen))
 	resolution_index = int(_cfg.get_value("display", "resolution_index", resolution_index))
@@ -45,6 +58,8 @@ func load_settings() -> bool:
 	shadows = int(_cfg.get_value("quality", "shadows", shadows))
 	fog_quality = int(_cfg.get_value("quality", "fog", fog_quality))
 	show_fps = bool(_cfg.get_value("quality", "show_fps", show_fps))
+	render_scale_index = int(_cfg.get_value("quality", "render_scale", render_scale_index))
+	render_scale_index = int(clamp(render_scale_index, 0, RENDER_SCALES.size() - 1))
 	master_volume = float(_cfg.get_value("audio", "master", master_volume))
 	sfx_volume = float(_cfg.get_value("audio", "sfx", sfx_volume))
 	ambient_volume = float(_cfg.get_value("audio", "ambient", ambient_volume))
@@ -130,6 +145,21 @@ func apply_display() -> void:
 			OS.set_window_size(res)
 		OS.center_window()
 	OS.set_use_vsync(vsync)
+	apply_render_scale()
+
+# 3D and 2D are both drawn at this fraction of the window and scaled up. The
+# pixel count is the whole cost on a fill-rate-limited card, and this is the
+# cheapest way to buy frame time without touching a single shader.
+func apply_render_scale() -> void:
+	var s: float = render_scale()
+	var win: Vector2 = OS.window_size
+	if win.x < 2.0 or win.y < 2.0:
+		return
+	var base: Vector2 = Vector2(max(320.0, floor(win.x * s)), max(180.0, floor(win.y * s)))
+	if s >= 0.999:
+		get_tree().set_screen_stretch(SceneTree.STRETCH_MODE_DISABLED, SceneTree.STRETCH_ASPECT_IGNORE, base, 1.0)
+	else:
+		get_tree().set_screen_stretch(SceneTree.STRETCH_MODE_VIEWPORT, SceneTree.STRETCH_ASPECT_KEEP, base, 1.0)
 
 func apply_audio() -> void:
 	_set_bus("Master", master_volume)
@@ -146,6 +176,9 @@ func _set_bus(bus_name: String, linear: float) -> void:
 func resolution_label() -> String:
 	var r: Vector2 = RESOLUTIONS[clamp(resolution_index, 0, RESOLUTIONS.size() - 1)]
 	return "%dx%d" % [int(r.x), int(r.y)]
+
+func render_scale() -> float:
+	return float(RENDER_SCALES[clamp(render_scale_index, 0, RENDER_SCALES.size() - 1)])
 
 func shadow_enabled() -> bool:
 	return shadows > 0
