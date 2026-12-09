@@ -55,11 +55,20 @@ func load_settings() -> bool:
 	resolution_index = int(clamp(resolution_index, 0, RESOLUTIONS.size() - 1))
 	vsync = bool(_cfg.get_value("display", "vsync", vsync))
 	fov = float(_cfg.get_value("display", "fov", fov))
+	# A config written before the fast defaults existed has no render_scale key.
+	# That player never saw the setting, so the shadows they are carrying are a
+	# default from the old build, not a choice: move them to the fast defaults
+	# once, and write it down so a later choice is respected.
+	var had_render_scale = _cfg.has_section_key("quality", "render_scale")
 	shadows = int(_cfg.get_value("quality", "shadows", shadows))
 	fog_quality = int(_cfg.get_value("quality", "fog", fog_quality))
 	show_fps = bool(_cfg.get_value("quality", "show_fps", show_fps))
 	render_scale_index = int(_cfg.get_value("quality", "render_scale", render_scale_index))
 	render_scale_index = int(clamp(render_scale_index, 0, RENDER_SCALES.size() - 1))
+	if not had_render_scale:
+		shadows = 0
+		render_scale_index = 0
+		save_settings()
 	master_volume = float(_cfg.get_value("audio", "master", master_volume))
 	sfx_volume = float(_cfg.get_value("audio", "sfx", sfx_volume))
 	ambient_volume = float(_cfg.get_value("audio", "ambient", ambient_volume))
@@ -79,6 +88,9 @@ func save_settings() -> void:
 	_cfg.set_value("quality", "shadows", shadows)
 	_cfg.set_value("quality", "fog", fog_quality)
 	_cfg.set_value("quality", "show_fps", show_fps)
+	# The render scale was never written, so a player's choice silently reverted
+	# to 50% on the next boot.
+	_cfg.set_value("quality", "render_scale", render_scale_index)
 	_cfg.set_value("audio", "master", master_volume)
 	_cfg.set_value("audio", "sfx", sfx_volume)
 	_cfg.set_value("audio", "ambient", ambient_volume)
