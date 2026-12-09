@@ -531,8 +531,59 @@ def make_monster_presence():
     return _normalise(_close_loop(out, 0.4), 0.5)
 
 
+def make_amb_bed_b():
+    """Second bed at a different length (26 s), so the two together never line
+    up and the loop period stops being audible."""
+    dur = 26.0
+    n = int(dur * LOOP_SR)
+    tone = []
+    for i in range(n):
+        t = i / float(LOOP_SR)
+        tone.append(
+            0.5 * math.sin(2 * math.pi * (988 / dur) * t + 0.4)
+            + 0.4 * math.sin(2 * math.pi * (1326 / dur) * t + 2.0)
+            + 0.2 * math.sin(2 * math.pi * (2340 / dur) * t + 0.9)
+        )
+    noise = _normalise(_lowpass([rnd.uniform(-1, 1) for _ in range(n)], 0.0025), 1.0)
+    mixed = [0.5 * a + 0.5 * b for a, b in zip(tone, noise)]
+    return _normalise(_close_loop(mixed, 1.0), 0.34)
+
+
+def _presence(rate_hz, band, rasp_hz, level, dur=8.0):
+    n = int(dur * LOOP_SR)
+    src = _normalise(_lowpass([rnd.uniform(-1, 1) for _ in range(n)], band), 1.0)
+    out = []
+    for i in range(n):
+        t = i / float(LOOP_SR)
+        e = max(0.0, math.sin(2 * math.pi * t / dur * rate_hz)) ** 2
+        rasp = 0.6 + 0.4 * math.sin(2 * math.pi * rasp_hz * t)
+        out.append(e * rasp * src[i])
+    return _normalise(_close_loop(out, 0.4), level)
+
+
+def make_presence_watcher():
+    return _presence(2.0, 0.16, 61.0, 0.42)
+
+
+def make_presence_crawler():
+    return _presence(6.0, 0.30, 143.0, 0.36, 6.0)
+
+
+def make_presence_lurker():
+    return _presence(1.0, 0.02, 23.0, 0.48, 9.0)
+
+
+def make_presence_mimic():
+    return _presence(3.0, 0.08, 47.0, 0.40, 7.0)
+
+
 LOOPS = {
     "amb_bed": make_amb_bed,
+    "amb_bed_b": make_amb_bed_b,
+    "presence_watcher": make_presence_watcher,
+    "presence_crawler": make_presence_crawler,
+    "presence_lurker": make_presence_lurker,
+    "presence_mimic": make_presence_mimic,
     "amb_tension_layer": make_amb_tension_layer,
     "monster_presence": make_monster_presence,
 }

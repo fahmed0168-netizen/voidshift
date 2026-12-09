@@ -346,7 +346,9 @@ func deposit_held() -> void:
 	GameState.deposit_scrap(data)
 	AudioDirector.play_at("cash", player.global_transform.origin, -8.0, 1.2)
 	notify("Deposited %s (%d cr)" % [String(data["name"]), int(data["value"])])
-	item.queue_free()
+	# Take it out of the level the same way a pickup does, so the item leaves
+	# scrap_items instead of sitting there as a freed instance.
+	on_scrap_taken(item)
 
 func sell_scrap() -> int:
 	var value = GameState.sell_all()
