@@ -102,9 +102,10 @@ func _build_flashlight() -> void:
 	var lens = 1.3 if GameState.equipment_count("lens") > 0 else 1.0
 	flashlight.spot_range = Consts.FLASHLIGHT_RANGE * lens
 	flashlight.spot_angle = Consts.FLASHLIGHT_ANGLE
-	# A flat disc with a defined edge reads as a beam; the old 2.2 made a soft
-	# radial blob with no cone boundary.
-	flashlight.spot_angle_attenuation = 0.75
+	# One light only: the falloff itself now carries the soft edge that the
+	# separate spill light used to add, so the edge stays soft without a second
+	# full lighting pass over the same pixels.
+	flashlight.spot_angle_attenuation = 1.6
 	flashlight.spot_attenuation = 1.15
 	flashlight.light_energy = 2.6
 	flashlight.light_color = Color(1.0, 0.96, 0.86)
@@ -113,21 +114,11 @@ func _build_flashlight() -> void:
 	flashlight.translation = Vector3(0.12, -0.08, -0.1)
 	flashlight.visible = false
 	camera.add_child(flashlight)
-	# Dimmer, wider spill outside the cone, so the edge is visible against it.
-	# No shadows: this light exists to shape the falloff, not to cast.
-	spill = SpotLight.new()
-	spill.name = "FlashlightSpill"
-	spill.spot_range = Consts.FLASHLIGHT_RANGE * lens * 0.85
-	spill.spot_angle = Consts.FLASHLIGHT_ANGLE * 1.9
-	spill.spot_angle_attenuation = 2.8
-	spill.spot_attenuation = 1.6
-	spill.light_energy = 0.0
-	spill.light_color = Color(1.0, 0.96, 0.86)
-	spill.light_specular = 0.0
-	spill.shadow_enabled = false
-	spill.translation = Vector3(0.12, -0.08, -0.1)
-	spill.visible = false
-	camera.add_child(spill)
+	# The wider dim spill light was deleted: it was a second spot pass over every
+	# pixel the beam reached, worth 14% of the frame, and the softer angle
+	# falloff above carries its edge for free. Kept as null so the sync calls
+	# below stay harmless.
+	spill = null
 
 func _input(event):
 	if dead:

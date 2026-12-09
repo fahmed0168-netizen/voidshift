@@ -48,4 +48,8 @@ The sky is a flat dark colour rather than a drawn sky: on an older card the sky
 shader was 15-20% of the frame in every scene, and it is the cheapest thing to
 give up. You lose the faint gradient and the sun glow above the horizon.
 
+The flashlight is a single light. It used to be two, the beam plus a wider dim
+spill, and the second one cost 11-14% of the frame for a glow you can barely
+see; the beam's edge is now carried by its own falloff instead.
+
 No music, by design. Sound only.

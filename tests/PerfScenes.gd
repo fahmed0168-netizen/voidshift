@@ -176,7 +176,9 @@ func _run():
 	yield(_sample("surface", frames), "completed")
 	_shot("surface")
 	# Stand outside the ship and look up, so the sky is actually in frame.
-	if world.player != null and world.ship != null:
+	# This leaves the camera pitched and yawed; VS_SKYVIEW=off skips it so the
+	# facility is measured from the pose the game itself puts the player in.
+	if OS.get_environment("VS_SKYVIEW") != "off" and world.player != null and world.ship != null:
 		world.player.teleport(world.ship.spawn_point + Vector3(7, 1, 7), Vector3(0, 0, 1))
 		if world.player.camera != null:
 			world.player.camera.rotation_degrees = Vector3(18, 140, 0)
