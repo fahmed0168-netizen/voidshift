@@ -25,6 +25,13 @@ func _run():
 	world.launch(0)
 	yield(_wait(8), "completed")
 	_save("sess_1_spawn.png")
+	var sp = world.player
+	var back = sp.global_transform.origin + Vector3(0, 0, 1.9)
+	sp.teleport(back, -sp.global_transform.basis.z)
+	yield(_wait(4), "completed")
+	_save("sess_1b_ship_wide.png")
+	sp.teleport(world.player.global_transform.origin - Vector3(0, 0, 1.9), -sp.global_transform.basis.z)
+	yield(_wait(3), "completed")
 	world.enter_facility(false)
 	world.player.set_flashlight(true)
 	yield(_wait(10), "completed")

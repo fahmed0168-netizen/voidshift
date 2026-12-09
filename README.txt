@@ -1,0 +1,32 @@
+VOIDSHIFT
+=========
+
+You land on a dead moon, haul scrap out of an abandoned facility, and try to
+meet the quota before whatever is inside finds you. It plays solo, and it is
+meant to be played with friends once co-op is in.
+
+HOW TO PLAY
+  1. You start inside the ship. Walk to the hatch and press E to leave.
+     The HUD tells you how far the facility entrance is.
+  2. Inside, look for scrap. Press E on a piece to pick it up. Q drops it.
+  3. Carry it back to the ship's scrap bay and press E to deposit it.
+  4. Use the terminal in the ship to sell the scrap and start the next day.
+  5. Meet the quota before the days run out, or you are fired.
+
+CONTROLS
+  W A S D    move
+  Shift      sprint
+  Ctrl       crouch
+  Space      jump
+  E          interact: pick up, open, deposit, leave
+  Q          drop what you are carrying
+  F          flashlight
+  Tab        scan
+  Esc        pause and settings
+
+Heavy scrap takes both hands, so you move and see less while carrying it.
+
+If it runs badly on an older machine, open Esc, Settings, and lower the
+resolution or turn shadows off. The game is built to run on a GeForce GT 210.
+
+No music, by design. Sound only.

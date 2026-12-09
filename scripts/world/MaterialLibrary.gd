@@ -24,7 +24,7 @@ func _init(seed_value: int = 7):
 	mats["door"] = _noise_mat(0.4, 2.0, Color(0.30, 0.32, 0.34), Color(0.16, 0.17, 0.19), rng, 0.1)
 	mats["ground"] = _noise_mat(1.0, 6.0, Color(0.34, 0.32, 0.30), Color(0.16, 0.15, 0.14), rng, 0.0)
 	mats["rock"] = _noise_mat(1.0, 3.0, Color(0.40, 0.38, 0.36), Color(0.20, 0.19, 0.18), rng, 0.0)
-	mats["ship_hull"] = _noise_mat(0.3, 2.0, Color(0.40, 0.43, 0.46), Color(0.23, 0.25, 0.27), rng, 0.05)
+	mats["ship_hull"] = _noise_mat(0.3, 2.0, Color(0.36, 0.39, 0.42), Color(0.25, 0.27, 0.29), rng, 0.05)
 	mats["ship_floor"] = _noise_mat(0.5, 1.8, Color(0.40, 0.41, 0.43), Color(0.22, 0.23, 0.24), rng, 0.04)
 	# Scrap has to read as an object under the flashlight: bright enough albedo,
 	# low metallic (GLES2 has no environment probe, so high metallic just goes

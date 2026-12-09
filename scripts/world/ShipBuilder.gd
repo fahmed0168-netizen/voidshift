@@ -32,6 +32,7 @@ func build(parent: Node, materials: MaterialLibrary, world) -> void:
 	var hz = D * 0.5
 	mb.add_box(Vector3(0, -0.12, 0), Vector3(W, 0.24, D), "ship_floor", 1.0, MeshBuilder.ALL_FACES, true)
 	mb.add_box(Vector3(0, H + 0.1, 0), Vector3(W, 0.2, D), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
+	_hull_detail(mb, hx, hz, 1.6)
 	mb.add_box(Vector3(-hx, H * 0.5, 0), Vector3(0.22, H, D), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
 	mb.add_box(Vector3(hx, H * 0.5, 0), Vector3(0.22, H, D), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
 	mb.add_box(Vector3(0, H * 0.5, -hz), Vector3(W, H, 0.22), "ship_hull", 1.0, MeshBuilder.ALL_FACES, true)
@@ -112,3 +113,51 @@ func _make_interactable(node_name: String, pos: Vector3, size: Vector3, script_p
 	root.add_child(node)
 	Interactable.attach(node, size)
 	return node
+
+# Seams, bolts and wear on the hull. A flat noise texture on its own reads as
+# grey static at arm's length, and the hull fills most of the spawn frame, so
+# the panel structure has to be geometry. Everything here batches into the same
+# material buckets as the walls, so it costs no extra draw calls.
+func _hull_detail(mb, hx: float, hz: float, gap: float) -> void:
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 20251208
+	var panel := 0.65
+	# Side walls: vertical seams, a horizontal band, bolts at every seam.
+	var z := -hz + 0.35
+	while z < hz - 0.35:
+		for sx in [-1.0, 1.0]:
+			var x: float = sx * (hx - 0.115)
+			mb.add_box(Vector3(x, H * 0.5, z), Vector3(0.03, H - 0.16, 0.045), "trim", 1.0, MeshBuilder.ALL_FACES, false)
+			var by := 0.16
+			while by < H - 0.1:
+				mb.add_box(Vector3(x + sx * 0.02, by, z), Vector3(0.045, 0.055, 0.06), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+				by += 0.30
+			if rng.randf() > 0.62:
+				var h: float = rng.randf_range(0.35, 1.15)
+				mb.add_box(Vector3(x + sx * 0.01, 0.08 + h * 0.5, z + rng.randf_range(-0.05, 0.05)), Vector3(0.02, h, 0.10), "rust", 1.0, MeshBuilder.ALL_FACES, false)
+		z += panel
+	for sx in [-1.0, 1.0]:
+		for by in [0.86, 1.72]:
+			mb.add_box(Vector3(sx * (hx - 0.115), by, 0), Vector3(0.03, 0.05, D - 0.5), "trim", 1.0, MeshBuilder.ALL_FACES, false)
+	# Back wall across the width, so the wall you spawn facing is panelled too.
+	var x2 := -hx + 0.35
+	while x2 < hx - 0.35:
+		mb.add_box(Vector3(x2, H * 0.5, -hz + 0.115), Vector3(0.045, H - 0.16, 0.03), "trim", 1.0, MeshBuilder.ALL_FACES, false)
+		for by in [0.42, H - 0.42]:
+			mb.add_box(Vector3(x2, by, -hz + 0.135), Vector3(0.07, 0.07, 0.05), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+		x2 += panel
+	for by in [0.86, 1.72]:
+		mb.add_box(Vector3(0, by, -hz + 0.115), Vector3(W - 0.5, 0.05, 0.03), "trim", 1.0, MeshBuilder.ALL_FACES, false)
+	# The door wall is the one the player spawns facing, so it gets the same
+	# panel structure on both sides of the hatch.
+	var x3 := -hx + 0.35
+	while x3 < hx - 0.35:
+		if abs(x3) > gap * 0.5 + 0.25:
+			mb.add_box(Vector3(x3, H * 0.5, hz - 0.115), Vector3(0.045, H - 0.16, 0.03), "trim", 1.0, MeshBuilder.ALL_FACES, false)
+			var by2 := 0.16
+			while by2 < H - 0.1:
+				mb.add_box(Vector3(x3, by2, hz - 0.135), Vector3(0.06, 0.055, 0.045), "metal", 1.0, MeshBuilder.ALL_FACES, false)
+				by2 += 0.30
+		x3 += panel
+	for by in [0.86, 1.72]:
+		mb.add_box(Vector3(0, by, hz - 0.115), Vector3(W - 0.5, 0.05, 0.03), "trim", 1.0, MeshBuilder.ALL_FACES, false)
