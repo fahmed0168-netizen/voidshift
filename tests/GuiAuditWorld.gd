@@ -19,6 +19,14 @@ func _wait(k: int):
 	for i in range(k):
 		yield(get_tree(), "idle_frame")
 
+func _find_scrolls(n: Node) -> Array:
+	var out = []
+	if n is ScrollContainer:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_find_scrolls(c))
+	return out
+
 func _run():
 	var screen = OS.get_environment("VS_SCREEN")
 	yield(_wait(4), "completed")
@@ -29,6 +37,12 @@ func _run():
 		world.terminal_ui.open()
 		yield(_wait(14), "completed")
 		_save("ui_terminal.png")
+		if OS.get_environment("VS_SCROLL") == "bottom":
+			# Prove the rows below the fold are reachable, not clipped away.
+			for sc in _find_scrolls(world.terminal_ui.root):
+				sc.scroll_vertical = 100000
+			yield(_wait(6), "completed")
+			_save("ui_terminal_bottom.png")
 	else:
 		world.pause_menu.open()
 		yield(_wait(14), "completed")

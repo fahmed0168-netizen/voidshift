@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const UIKit = preload("res://scripts/ui/UIKit.gd")
+const CanvasPanel = preload("res://scripts/ui/CanvasPanel.gd")
 const EquipmentDefs = preload("res://scripts/systems/EquipmentDefs.gd")
 const MoonDefs = preload("res://scripts/world/MoonDefs.gd")
 # The ship computer screen: missions, scrap selling and gear.
@@ -9,6 +10,7 @@ var is_open = false
 var world = null
 var root: Control
 var content: VBoxContainer
+var outer: VBoxContainer
 var tab = "mission"
 var header: Label
 var tabs = {}
@@ -24,14 +26,19 @@ func build(world_ref) -> void:
 	bg.color = Color(0.01, 0.02, 0.025, 0.93)
 	bg.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 	root.add_child(bg)
-	var frame = Panel.new()
-	frame.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.98), UIKit.ACCENT_DIM, 1))
-	frame.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 60)
-	root.add_child(frame)
-	var outer = VBoxContainer.new()
-	outer.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 84)
+	# Same shape as the pause menu: the panel is capped to the canvas, and one
+	# scroll container holds the whole screen so nothing is ever clipped away.
+	var panel = CanvasPanel.new()
+	panel.add_stylebox_override("panel", UIKit.panel_style(Color(0.03, 0.05, 0.06, 0.98), UIKit.ACCENT_DIM, 1))
+	panel.setup(Vector2(900, 620))
+	root.add_child(panel)
+	var scroll = ScrollContainer.new()
+	scroll.set_anchors_and_margins_preset(Control.PRESET_WIDE, Control.PRESET_MODE_MINSIZE, 24)
+	panel.add_child(scroll)
+	outer = VBoxContainer.new()
+	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.add_constant_override("separation", 10)
-	root.add_child(outer)
+	scroll.add_child(outer)
 	var title = UIKit.label("VOIDSHIFT SHIP COMPUTER", 26, UIKit.ACCENT, true, true)
 	outer.add_child(title)
 	header = UIKit.label("", 17, UIKit.TEXT_DIM, true)
@@ -44,15 +51,10 @@ func build(world_ref) -> void:
 		b.connect("pressed", self, "_set_tab", [key])
 		tab_row.add_child(b)
 		tabs[key] = b
-	var scroll = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# The panel is canvas-sized; never draw a horizontal bar over the headings.
-	scroll.scroll_horizontal_enabled = false
-	outer.add_child(scroll)
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_constant_override("separation", 6)
-	scroll.add_child(content)
+	outer.add_child(content)
 	var footer = HBoxContainer.new()
 	footer.add_constant_override("separation", 10)
 	outer.add_child(footer)
@@ -123,18 +125,20 @@ func _build_mission() -> void:
 	content.add_child(UIKit.spacer(10))
 	var info = UIKit.label("Facility layouts are generated per landing. Scrap is only worth credits once it is in the ship and sold.", 16, UIKit.TEXT_DIM)
 	info.autowrap = true
-	info.rect_min_size = Vector2(0, 40)
+	info.rect_min_size = Vector2(1, 40)
 	content.add_child(info)
 	content.add_child(UIKit.spacer(14))
 	content.add_child(UIKit.label("SHIFT", 20, UIKit.TEXT, false, true))
-	var end_row = HBoxContainer.new()
-	end_row.add_constant_override("separation", 12)
 	var end_btn = UIKit.button("END DAY - RETURN TO ORBIT", 18, UIKit.WARN)
 	end_btn.connect("pressed", self, "_on_end_day")
-	end_row.add_child(end_btn)
+	end_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	content.add_child(end_btn)
+	# Own line, wrapping: beside the button this note made the row wider than the
+	# panel at 50%, which is what drew a horizontal bar under DESTINATIONS.
 	var note = UIKit.label("Leaving burns one day of the quota deadline.", 16, UIKit.TEXT_DIM, true)
-	end_row.add_child(note)
-	content.add_child(end_row)
+	note.autowrap = true
+	note.rect_min_size = Vector2(1, 22)
+	content.add_child(note)
 
 func _build_scrap() -> void:
 	var total = GameState.ship_value()
