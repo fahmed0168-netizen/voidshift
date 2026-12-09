@@ -6,6 +6,7 @@ const ShipBuilder = preload("res://scripts/world/ShipBuilder.gd")
 const FacilityBuilder = preload("res://scripts/world/FacilityBuilder.gd")
 const FacilityEvents = preload("res://scripts/world/FacilityEvents.gd")
 const Culler = preload("res://scripts/world/Culler.gd")
+const LightBudget = preload("res://scripts/systems/LightBudget.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 const FacilityGenerator = preload("res://scripts/world/FacilityGenerator.gd")
 const ScrapDatabase = preload("res://scripts/items/ScrapDatabase.gd")
@@ -20,6 +21,7 @@ var surface: SurfaceBuilder
 var facility: FacilityBuilder
 var facility_events = null
 var culler = null
+var light_budget = null
 var player
 var hud
 var terminal_ui
@@ -286,6 +288,10 @@ func launch(index: int) -> void:
 	facility.root.translation = facility_offset
 	facility.root.visible = false
 	# Room-level culling: only the chunks in front of the camera get drawn.
+	light_budget = LightBudget.new()
+	light_budget.name = "LightBudget"
+	add_child(light_budget)
+	light_budget.setup(player, facility.lamps)
 	culler = Culler.new()
 	culler.name = "Culler"
 	culler.facility_root = facility.root
@@ -550,6 +556,9 @@ func _clear_world() -> void:
 	if facility != null:
 		facility.root.queue_free()
 		facility = null
+	if light_budget != null:
+		light_budget.queue_free()
+		light_budget = null
 	if surface != null:
 		surface.root.queue_free()
 		surface = null

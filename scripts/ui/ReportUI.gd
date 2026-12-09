@@ -47,7 +47,7 @@ func show_report(report: Dictionary) -> void:
 	_open()
 	var col = Layout.new(_reset(), 0, 0, 564, 10)
 	col.add(UIKit.label("SHIFT REPORT", 30, UIKit.ACCENT, false, true), Layout.line_h(30))
-	col.add(UIKit.label("Cycle %d complete" % GameState.cycle if bool(report.get("cycle_complete", false)) else "Day %d logged" % GameState.landings, 20, UIKit.TEXT, true), Layout.line_h(20))
+	col.add(UIKit.label("Cycle %d complete" % int(report.get("cycle_done", GameState.cycle)) if bool(report.get("cycle_complete", false)) else "Day %d logged" % GameState.landings, 20, UIKit.TEXT, true), Layout.line_h(20))
 	col.skip(6)
 	col.add(UIKit.label("Quota        %d / %d" % [GameState.sold_this_cycle, GameState.quota], 19, UIKit.TEXT, true), Layout.line_h(19))
 	col.add(UIKit.label("Credits      %d" % GameState.credits, 19, UIKit.WARN, true), Layout.line_h(19))

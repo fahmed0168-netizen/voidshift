@@ -31,5 +31,9 @@ func _run():
 		if hit.empty():
 			print("PX %s none" % str(p))
 		else:
-			print("PX %s pos=%s normal=%s" % [str(p), str(hit["position"]), str(hit["normal"])])
+			var hp = hit["position"]
+			print("PX %s pos=%s normal=%s" % [str(p), str(hp), str(hit["normal"])])
+			for c in world.facility.root.get_children():
+				if c is Spatial and c.global_transform.origin.distance_to(hp) < 2.5:
+					print("   NEAR ", c.name, " ", str(c.global_transform.origin), " ", c.get_class())
 	get_tree().quit(0)

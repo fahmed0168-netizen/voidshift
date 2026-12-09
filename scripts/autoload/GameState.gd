@@ -150,7 +150,7 @@ func equipment_count(id: String) -> int:
 func end_landing() -> Dictionary:
 	landings += 1
 	days_left -= 1
-	var report = {"quota_met": quota_met(), "terminated": false, "cycle_complete": false}
+	var report = {"quota_met": quota_met(), "terminated": false, "cycle_complete": false, "cycle_done": cycle}
 	if days_left <= 0:
 		if quota_met():
 			report["cycle_complete"] = true
