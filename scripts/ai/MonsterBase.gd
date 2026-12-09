@@ -90,6 +90,9 @@ func _add_leg(mat, hip: Vector3, boxes: Array) -> void:
 
 func _animate(delta: float) -> void:
 	_anim_t += delta
+	if state == State.ATTACK:
+		_windup_pose()
+		return
 	var speed = Vector2(velocity.x, velocity.z).length()
 	if _legs.size() > 0:
 		var phase = _anim_t * (anim_rate + speed * 1.8)
@@ -99,9 +102,30 @@ func _animate(delta: float) -> void:
 			_legs[i].rotation.x = sin(phase) * amp * sgn
 	# Lurching idle plus a lean into the direction of travel. The AI only ever
 	# writes rotation.y, so these two axes are ours.
-	rotation.x = -clamp(speed * anim_lean, 0.0, 0.10) + sin(_anim_t * 1.6) * anim_idle
+	# Eased, so the body does not pop upright the frame the swing ends.
+	var target_x: float = -clamp(speed * anim_lean, 0.0, 0.10) + sin(_anim_t * 1.6) * anim_idle
+	rotation.x = lerp(rotation.x, target_x, 0.30)
 	rotation.z = sin(_anim_t * 0.85) * 0.02
 	_animate_extra(delta)
+
+# The swing has to be readable before it lands. Bodies are batched into one mesh
+# per material, so the readable movement is the whole silhouette rearing back and
+# then snapping forward, plus the front pair of legs leaving the floor. Nothing
+# here touches damage or timing.
+func _windup_pose() -> void:
+	var w: float = clamp(state_time / max(0.01, attack_windup), 0.0, 1.0)
+	var rear: float = min(1.0, w / 0.78)
+	if w < 0.78:
+		rotation.x = 0.46 * rear
+		rotation.z = sin(_anim_t * 9.0) * 0.045 * rear
+	else:
+		rotation.x = 0.46 - 0.78 * ((w - 0.78) / 0.22)
+		rotation.z = 0.0
+	for i in range(_legs.size()):
+		if i < 2:
+			_legs[i].rotation.x = -0.85 * rear
+		else:
+			_legs[i].rotation.x = 0.12 * rear
 
 # Species without legs animate whatever suits their silhouette here.
 func _animate_extra(_delta: float) -> void:
@@ -205,6 +229,11 @@ func _set_state(s: int) -> void:
 		_path_to(last_known_player)
 	elif s == State.SEARCH:
 		_pick_patrol_target()
+	elif s == State.ATTACK:
+		# The warning has to land before the hit, not on it: this fires once, at
+		# the start of the windup, because entering the attack only happens once
+		# per swing.
+		AudioDirector.play_at("monster_windup", global_transform.origin, -5.0, rand_range(0.92, 1.08), 14.0)
 
 func _pick_patrol_target() -> void:
 	if nav == null:

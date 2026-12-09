@@ -64,6 +64,7 @@ func _run():
 		var last_hit_ms = t0
 		var pf0 = Engine.get_physics_frames()
 		var hits = 0
+		var prev_state = m.state
 		var actives = 0
 		for mm in world.monsters:
 			if is_instance_valid(mm) and mm.active:
@@ -72,6 +73,9 @@ func _run():
 		while not world.player.dead and frames < 400:
 			yield(get_tree(), "idle_frame")
 			frames += 1
+			if int(m.state) != int(prev_state):
+				print("KILL state %d->%d at %.2fs game time (windup=%.2fs)" % [int(prev_state), int(m.state), (Engine.get_physics_frames() - pf0) / 60.0, m.attack_windup])
+				prev_state = m.state
 			if int(world.player.health) != int(last_hp):
 				var near = []
 				for mm in world.monsters:

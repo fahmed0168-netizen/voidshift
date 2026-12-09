@@ -207,6 +207,11 @@ func _test_audio():
 			missing.append(key)
 	check(missing.empty(), "all required sounds loaded (missing: %s)" % str(missing))
 	check(AudioDirector.sound_count() >= 30, "sound library has 30+ entries (%d)" % AudioDirector.sound_count())
+	var windup = AudioDirector.stream_for("monster_windup")
+	check(windup != null, "windup warning sound loaded")
+	if windup != null:
+		var wl = windup.get_length()
+		check(wl > 0.35 and wl < 0.75, "windup warning is a short one-shot (%.2fs)" % wl)
 	print("  sounds loaded: %d" % AudioDirector.sound_count())
 
 func _test_dread():
