@@ -21,6 +21,12 @@ func _run():
 	yield(_wait(12), "completed")
 	_save("ui_menu.png")
 	menu._on_coop()
+	if OS.get_environment("VS_WIDE") != "":
+		yield(_wait(8), "completed")
+		_dump_wide(menu.coop_layer, 0)
+		for sc in _find_scrolls(get_tree().get_root()):
+			var ch = sc.get_child(0) if sc.get_child_count() > 0 else null
+			print("DUMP2 rect=", str(sc.rect_size), " child_min=", (str(ch.get_minimum_size()) if ch != null else "-"), " vis=", sc.is_visible_in_tree())
 	yield(_wait(10), "completed")
 	_save("ui_coop.png")
 	menu.coop_layer.visible = false
@@ -53,6 +59,17 @@ func _run():
 		_save("ui_settings_back50.png")
 		print("AFTER 50 canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
 	get_tree().quit(0)
+
+func _dump_wide(n, depth: int) -> void:
+	if n is Control:
+		var ms = n.get_minimum_size()
+		if ms.x > 500.0:
+			var t = ""
+			if n is Label:
+				t = n.text.substr(0, 40).replace("\n", "|")
+			print("WIDE d=", depth, " ", n.get_class(), " min=", str(ms), " rect=", str(n.rect_size), " txt=", t)
+	for c in n.get_children():
+		_dump_wide(c, depth + 1)
 
 func _find_scrolls(n) -> Array:
 	var out = []

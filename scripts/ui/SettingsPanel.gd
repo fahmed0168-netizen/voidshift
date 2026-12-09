@@ -82,7 +82,9 @@ func build() -> void:
 	bob.add_font_override("font", UIKit.font(18))
 	bob.connect("toggled", self, "_on_bob")
 	add_child(bob)
-	add_child(UIKit.label("WASD move  SHIFT sprint  CTRL crouch  SPACE jump  E interact  Q drop  F flashlight  ESC pause", 15, UIKit.TEXT_DIM, true))
+	# Two short lines: one long line is 744px wide, wider than the panel at any
+	# render scale below 100%, and it drew a horizontal scrollbar.
+	add_child(UIKit.label("WASD move   SHIFT sprint   CTRL crouch   SPACE jump\nE interact   Q drop   F flashlight   ESC pause", 15, UIKit.TEXT_DIM, true))
 	add_child(UIKit.spacer(6))
 	var reset = UIKit.button("RESET TO DEFAULTS", 17, UIKit.WARN)
 	reset.connect("pressed", self, "_on_reset")

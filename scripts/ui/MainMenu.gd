@@ -6,7 +6,7 @@ const MeshBuilder = preload("res://scripts/world/MeshBuilder.gd")
 const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 # Title screen: a slow orbit around a derelict hull, with the menu over it.
 
-const VERSION := "v1.46.0"
+const VERSION := "v1.47.0"
 
 var cam: Camera
 var _t = 0.0
@@ -94,7 +94,9 @@ func _fit_menu() -> void:
 	var h = 360.0
 	if is_inside_tree():
 		h = get_viewport().get_visible_rect().size.y
-	var tight = h < 520.0
+	# 460 rather than 520: at a 432-tall canvas (60%) the full spacing still
+	# overflows by 2px, which is enough to raise a scrollbar for nothing.
+	var tight = h < 460.0
 	if menu_box != null:
 		menu_box.add_constant_override("separation", 4 if tight else 10)
 	if _gap_title != null:
@@ -102,7 +104,10 @@ func _fit_menu() -> void:
 	if _gap_quit != null:
 		_gap_quit.rect_min_size = Vector2(0, 2 if tight else 10)
 	if _bias != null:
-		_bias.rect_min_size = Vector2(0, 0 if tight else 280)
+		# The block sits low on a tall canvas and rises as the canvas shrinks, so
+		# it never overflows and never needs a scrollbar. Content without the bias
+		# is 410px tall.
+		_bias.rect_min_size = Vector2(0, 0 if tight else max(0.0, min(280.0, h - 440.0)))
 	if _hint != null:
 		# One wording at every size: the long form is wider than the menu column
 		# and drew a horizontal scrollbar along the bottom of the screen.
@@ -233,9 +238,7 @@ func _build_coop() -> void:
 	box.add_constant_override("separation", 10)
 	margin.add_child(box)
 	box.add_child(UIKit.label("CREW LINK", 30, UIKit.ACCENT, false, true))
-	# Broken by hand: an autowrap label reports its longest line as a minimum
-	# width, which pushed the panel wider than the canvas and drew a bar.
-	var blurb = UIKit.label("A crew is one host and up to three salvagers.\nNo relay: the host's machine is the server.\nEarly build: hosting, joining and both players\nloading the same run work. Solo is the fully\ntested path.", 15, UIKit.TEXT_DIM, true)
+	var blurb = UIKit.label("A crew is one host and up to three salvagers. No relay: the host's machine is the server.\nEarly build: hosting, joining and both players loading the same run work. Solo is the fully tested path.", 15, UIKit.TEXT_DIM, true)
 	blurb.autowrap = true
 	box.add_child(blurb)
 	box.add_child(UIKit.spacer(6))
