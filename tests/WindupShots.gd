@@ -33,8 +33,9 @@ func _run():
 		yield(get_tree(), "idle_frame")
 	var origin = world.player.global_transform.origin
 	var fwd = -world.player.global_transform.basis.z
-	var m = world.spawn_monster_at("stalker", origin + fwd.normalized() * 2.6)
+	var m = world.spawn_monster_at("stalker", origin + fwd.normalized() * 4.0)
 	m.active = false
+	m.visible = true
 	var side = fwd.cross(Vector3.UP).normalized()
 	# Three-quarter profile: the tilt reads sideways, and the body stays inside
 	# the flashlight cone so the pose is actually lit.

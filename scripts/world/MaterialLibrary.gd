@@ -9,10 +9,10 @@ func _init(seed_value: int = 7):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	mats["floor"] = _blotch_mat(0.95, 3.4, Color(0.52, 0.52, 0.54), Color(0.30, 0.30, 0.32), rng, 0.05, 26.0, 6.0)
-	mats["wall"] = _blotch_mat(0.9, 1.1, Color(0.56, 0.55, 0.50), Color(0.32, 0.31, 0.28), rng, 0.0, 34.0, 5.0, 0.17, 256)
+	mats["wall"] = _blotch_mat(0.9, 1.1, Color(0.40, 0.39, 0.36), Color(0.21, 0.20, 0.18), rng, 0.0, 34.0, 26.0, 0.07, 256)
 	# Two tonal variants, so neighbouring panels are not the same shade.
-	mats["wall_b"] = _blotch_mat(0.9, 1.1, Color(0.48, 0.47, 0.43), Color(0.26, 0.25, 0.23), rng, 0.0, 34.0, 5.0, 0.17, 256)
-	mats["wall_c"] = _blotch_mat(0.9, 1.1, Color(0.62, 0.61, 0.56), Color(0.38, 0.37, 0.34), rng, 0.0, 34.0, 5.0, 0.17, 256)
+	mats["wall_b"] = _blotch_mat(0.9, 1.1, Color(0.34, 0.33, 0.30), Color(0.17, 0.17, 0.15), rng, 0.0, 34.0, 26.0, 0.07, 256)
+	mats["wall_c"] = _blotch_mat(0.9, 1.1, Color(0.45, 0.44, 0.40), Color(0.25, 0.24, 0.22), rng, 0.0, 34.0, 26.0, 0.07, 256)
 	mats["ceiling"] = _blotch_mat(1.0, 2.2, Color(0.40, 0.40, 0.42), Color(0.22, 0.22, 0.24), rng, 0.0, 30.0, 7.0)
 	mats["rust"] = _noise_mat(0.85, 3.0, Color(0.55, 0.33, 0.20), Color(0.28, 0.16, 0.10), rng, 0.1)
 	mats["metal"] = _noise_mat(0.35, 4.0, Color(0.62, 0.64, 0.66), Color(0.38, 0.39, 0.42), rng, 0.15)
@@ -24,8 +24,8 @@ func _init(seed_value: int = 7):
 	mats["door"] = _noise_mat(0.4, 2.0, Color(0.30, 0.32, 0.34), Color(0.16, 0.17, 0.19), rng, 0.1)
 	mats["ground"] = _noise_mat(1.0, 6.0, Color(0.34, 0.32, 0.30), Color(0.16, 0.15, 0.14), rng, 0.0)
 	mats["rock"] = _noise_mat(1.0, 3.0, Color(0.40, 0.38, 0.36), Color(0.20, 0.19, 0.18), rng, 0.0)
-	mats["ship_hull"] = _noise_mat(0.3, 2.5, Color(0.58, 0.62, 0.66), Color(0.34, 0.37, 0.40), rng, 0.12)
-	mats["ship_floor"] = _noise_mat(0.5, 2.0, Color(0.55, 0.56, 0.58), Color(0.32, 0.33, 0.35), rng, 0.08)
+	mats["ship_hull"] = _noise_mat(0.3, 2.0, Color(0.40, 0.43, 0.46), Color(0.23, 0.25, 0.27), rng, 0.05)
+	mats["ship_floor"] = _noise_mat(0.5, 1.8, Color(0.40, 0.41, 0.43), Color(0.22, 0.23, 0.24), rng, 0.04)
 	# Scrap has to read as an object under the flashlight: bright enough albedo,
 	# low metallic (GLES2 has no environment probe, so high metallic just goes
 	# black), a tight specular lobe so the beam catches an edge, and a touch of
@@ -41,7 +41,10 @@ func _init(seed_value: int = 7):
 	mats["scrap_d"] = _flat(Color(0.24, 0.24, 0.21), 0.84, 0.00, 0.20)
 	mats["scrap_e"] = _flat(Color(0.27, 0.28, 0.30), 0.70, 0.06, 0.34)
 	mats["scrap_metal"] = _flat(Color(0.34, 0.35, 0.37), 0.14, 0.10, 1.00)
-	mats["monster_skin"] = _flat(Color(0.09, 0.08, 0.08), 0.95, 0.0)
+	# Dark body, but shiny enough that the beam catches an edge and a limb. A
+	# fully rough black body reads as a cutout: the silhouette changes shape and
+	# nothing tells the eye it is a solid thing.
+	mats["monster_skin"] = _flat(Color(0.09, 0.08, 0.08), 0.46, 0.0, 0.9)
 	mats["monster_eye"] = _emissive(Color(0.9, 0.55, 0.15), 3.0)
 	mats["monster_plate"] = _flat(Color(0.12, 0.115, 0.11), 0.88, 0.12)
 	mats["monster_claw"] = _flat(Color(0.16, 0.15, 0.13), 0.6, 0.2)
@@ -80,9 +83,11 @@ func _emissive(color: Color, energy: float) -> SpatialMaterial:
 func _noise_mat(roughness: float, uv_scale: float, bright: Color, dark: Color, rng: RandomNumberGenerator, metallic: float = 0.0) -> SpatialMaterial:
 	var noise = OpenSimplexNoise.new()
 	noise.seed = int(rng.randi_range(1, 100000))
-	noise.octaves = 4
-	noise.period = 12.0
-	noise.persistence = 0.6
+	# Coarse: two octaves at a long period read as grime and wear at arm's
+	# length instead of dissolving into static.
+	noise.octaves = 3
+	noise.period = 11.0
+	noise.persistence = 0.5
 	var tex = NoiseTexture.new()
 	tex.width = 128
 	tex.height = 128

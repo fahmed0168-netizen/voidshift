@@ -110,6 +110,11 @@ func _build_level(level_data: Dictionary) -> void:
 		if not is_stair:
 			cmb.add_box(Vector3(cx, y - FLOOR_THICK * 0.5, cz), Vector3(Consts.CELL, FLOOR_THICK, Consts.CELL), "floor", 1.0, MeshBuilder.ALL_FACES, true)
 			cmb.add_box(Vector3(cx, y + Consts.WALL_H + 0.1, cz), Vector3(Consts.CELL, 0.2, Consts.CELL), "ceiling", 1.0, MeshBuilder.ALL_FACES, true)
+		elif index >= int(layout["levels"].size()) - 1:
+			# A stair cell has no floor above it by design, but on the top level
+			# there is nothing above at all, so the opening showed the void as a
+			# pure black rectangle in the ceiling. Cap the shaft up there.
+			cmb.add_box(Vector3(cx, y + Consts.WALL_H + 0.1, cz), Vector3(Consts.CELL, 0.2, Consts.CELL), "ceiling", 1.0, MeshBuilder.ALL_FACES, true)
 		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			var n: Vector2 = cell + d
 			if cells.has(n) and int(cells[n]) != FacilityGenerator.Cell.SOLID:

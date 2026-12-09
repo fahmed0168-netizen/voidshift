@@ -78,4 +78,8 @@ func _run():
 		yield(_wait(4), "completed")
 		_save("sess_6_scrap.png")
 		print("SHOT held=", str(p.held_item != null))
+	# 7: an unlit side room, to check the floor is findable there at all.
+	p.teleport(start + fwd * 16.0, fwd)
+	yield(_wait(8), "completed")
+	_save("sess_7_dark.png")
 	get_tree().quit()
