@@ -36,4 +36,12 @@ on the same seed work, and each player sees the other's crew member. A full
 run played together has not been tested yet, so solo is still the fully tested
 path. Play solo first.
 
+PERFORMANCE
+The game opens with shadows off and 3D drawn at half resolution, scaled up to
+fill the window, because that is what runs smoothly on an older card. If it runs
+well for you, Esc, Settings, "Render scale" raises it back to 100%, and Shadows
+can go back to Low or High. Every boot writes the adapter, driver, window size,
+render scale and a frame-time sample to perf_log.txt in the folder printed at
+the top of that file.
+
 No music, by design. Sound only.
