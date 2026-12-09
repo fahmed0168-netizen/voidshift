@@ -36,12 +36,10 @@ func _run():
 	world.monsters.clear()
 	yield(_wait(4), "completed")
 	for nm in ["Stalker", "Watcher", "Brute", "Crawler", "Lurker", "Mimic"]:
-		var m = KinematicBody.new()
-		m.set_script(load("res://scripts/ai/%s.gd" % nm))
-		add_child(m)
 		var p0 = world.player.global_transform.origin
-		m.translation = p0 + Vector3(1.2, 0, 0)
-		m.setup(world, null, Vector3.ZERO)
+		# Spawned the way the facility spawns monsters. A hand-added node gets two
+		# physics calls per frame in a headless run and doubles its own cooldown.
+		var m = world.spawn_monster_at(nm.to_lower(), p0 + Vector3(1.2, 0, 0))
 		m.active = true
 		m.visible = true
 		if nm == "Mimic":

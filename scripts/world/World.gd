@@ -435,20 +435,29 @@ func _spawn_monsters() -> void:
 	var count = 0
 	for point in facility.monster_points:
 		var key = String(roster[count % roster.size()])
-		var monster = KinematicBody.new()
-		monster.name = "%s%d" % [key.capitalize(), count]
-		monster.set_script(load(String(MONSTER_SCRIPTS.get(key, MONSTER_SCRIPTS["stalker"]))))
-		monster.translation = point + facility_offset + Vector3(0, 0.1, 0)
-		add_child(monster)
-		monster.setup(self, facility.nav, facility_offset)
-		# Stagger the think ticks so a room full of monsters does not all think
-		# on the same frame.
-		monster.think_timer = Consts.AI_TICK_INTERVAL * (float(count) / float(max(1, facility.monster_points.size())))
-		monster.active = false
-		monster.visible = false
-		monster.add_presence_loop()
-		monsters.append(monster)
+		spawn_monster_at(key, point + facility_offset + Vector3(0, 0.1, 0), count, facility.monster_points.size())
 		count += 1
+
+# One monster, built exactly the way the facility builds them, so test scenes
+# spawn a monster through the same path the game uses instead of hand-adding a
+# node to the tree. (Measured: this does not by itself change the doubled
+# physics call rate seen in the headless container; that is the container, not
+# the spawn path.)
+func spawn_monster_at(key: String, pos: Vector3, stagger_index: int = 0, stagger_count: int = 1) -> Node:
+	var monster = KinematicBody.new()
+	monster.name = "%s%d" % [key.capitalize(), monsters.size()]
+	monster.set_script(load(String(MONSTER_SCRIPTS.get(key, MONSTER_SCRIPTS["stalker"]))))
+	monster.translation = pos
+	add_child(monster)
+	monster.setup(self, facility.nav if facility != null else null, facility_offset)
+	# Stagger the think ticks so a room full of monsters does not all think on
+	# the same frame.
+	monster.think_timer = Consts.AI_TICK_INTERVAL * (float(stagger_index) / float(max(1, stagger_count)))
+	monster.active = false
+	monster.visible = false
+	monster.add_presence_loop()
+	monsters.append(monster)
+	return monster
 
 func _start_ambience() -> void:
 	if ambience == null:

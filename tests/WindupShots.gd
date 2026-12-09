@@ -31,13 +31,9 @@ func _run():
 	world.player.teleport(start + fwd0.normalized() * 5.0, fwd0)
 	for i in range(10):
 		yield(get_tree(), "idle_frame")
-	var m = KinematicBody.new()
-	m.set_script(load("res://scripts/ai/Stalker.gd"))
-	add_child(m)
 	var origin = world.player.global_transform.origin
 	var fwd = -world.player.global_transform.basis.z
-	m.translation = origin + fwd.normalized() * 2.6
-	m.setup(world, null, Vector3.ZERO)
+	var m = world.spawn_monster_at("stalker", origin + fwd.normalized() * 2.6)
 	m.active = false
 	var side = fwd.cross(Vector3.UP).normalized()
 	# Three-quarter profile: the tilt reads sideways, and the body stays inside
