@@ -161,7 +161,7 @@ func _add_detail(body: MeshInstance, type_entry: Dictionary) -> void:
 	# One contrasting part per item, so it has a silhouette and a second material
 	# for the beam to catch instead of reading as a single featureless block.
 	var lib = WorldMaterials.get_library()
-	if lib == null or not lib.mats.has("metal"):
+	if lib == null or not lib.mats.has("scrap_metal"):
 		return
 	var size: Vector3 = type_entry["size"]
 	var detail = MeshInstance.new()
@@ -184,6 +184,6 @@ func _add_detail(body: MeshInstance, type_entry: Dictionary) -> void:
 		boss.rings = 1
 		detail.mesh = boss
 		detail.translation = Vector3(0, size.y * 0.5 + boss.height * 0.5 - 0.005, 0)
-	detail.material_override = lib.mats["metal"]
+	detail.material_override = lib.mats["scrap_metal"]
 	detail.cast_shadow = MeshInstance.SHADOW_CASTING_SETTING_ON
 	body.add_child(detail)

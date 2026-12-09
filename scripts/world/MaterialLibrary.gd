@@ -30,11 +30,17 @@ func _init(seed_value: int = 7):
 	# low metallic (GLES2 has no environment probe, so high metallic just goes
 	# black), a tight specular lobe so the beam catches an edge, and a touch of
 	# self-emission so it never collapses into a silhouette.
-	mats["scrap_a"] = _flat(Color(0.56, 0.44, 0.22), 0.38, 0.00, 0.85)
-	mats["scrap_b"] = _flat(Color(0.38, 0.48, 0.55), 0.30, 0.05, 0.95)
-	mats["scrap_c"] = _flat(Color(0.55, 0.26, 0.22), 0.50, 0.00, 0.70)
-	mats["scrap_d"] = _flat(Color(0.38, 0.52, 0.33), 0.55, 0.00, 0.60)
-	mats["scrap_e"] = _flat(Color(0.62, 0.64, 0.68), 0.20, 0.10, 1.00)
+	# Industrial, low saturation: steel grey, rust brown, dull copper, dirty
+	# off-white. The boss, the band and the roughness have to carry the read, so
+	# nothing here is bright and nothing glows.
+	# Bodies are dull and dark so ambient light barely lifts them; the beam has
+	# to find the bare metal parts, which are the only smooth surfaces here.
+	mats["scrap_a"] = _flat(Color(0.23, 0.17, 0.13), 0.82, 0.00, 0.22)
+	mats["scrap_b"] = _flat(Color(0.20, 0.22, 0.24), 0.72, 0.04, 0.30)
+	mats["scrap_c"] = _flat(Color(0.25, 0.16, 0.14), 0.80, 0.00, 0.24)
+	mats["scrap_d"] = _flat(Color(0.24, 0.24, 0.21), 0.84, 0.00, 0.20)
+	mats["scrap_e"] = _flat(Color(0.27, 0.28, 0.30), 0.70, 0.06, 0.34)
+	mats["scrap_metal"] = _flat(Color(0.34, 0.35, 0.37), 0.14, 0.10, 1.00)
 	mats["monster_skin"] = _flat(Color(0.09, 0.08, 0.08), 0.95, 0.0)
 	mats["monster_eye"] = _emissive(Color(0.9, 0.55, 0.15), 3.0)
 	mats["monster_plate"] = _flat(Color(0.12, 0.115, 0.11), 0.88, 0.12)
@@ -51,7 +57,7 @@ func _init(seed_value: int = 7):
 		var sm: SpatialMaterial = mats[k]
 		sm.emission_enabled = true
 		sm.emission = sm.albedo_color
-		sm.emission_energy = 0.04
+		sm.emission_energy = 0.0
 
 func _flat(color: Color, roughness: float, metallic: float, specular: float = 0.4) -> SpatialMaterial:
 	var m = SpatialMaterial.new()
