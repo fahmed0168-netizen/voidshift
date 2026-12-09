@@ -29,6 +29,7 @@ func _ready():
 	var rs = OS.get_environment("VS_RS")
 	if rs != "":
 		Settings.render_scale_index = int(rs)
+		Settings.apply_display()
 	Settings.vsync = false
 	OS.set_use_vsync(false)
 	Engine.target_fps = 0
@@ -122,6 +123,8 @@ func _run():
 	elif envm == "skyoff" and world._env != null:
 		world._env.background_mode = Environment.BG_COLOR
 		world._env.background_color = Color(0.02, 0.025, 0.03)
+	if OS.get_environment("VS_SUN") == "off" and world._sun != null:
+		world._sun.visible = false
 	var lmode = OS.get_environment("VS_LIGHTS")
 	if lmode == "off":
 		_kill_omnis(get_tree().get_root())
@@ -172,6 +175,14 @@ func _run():
 		yield(get_tree(), "idle_frame")
 	yield(_sample("surface", frames), "completed")
 	_shot("surface")
+	# Stand outside the ship and look up, so the sky is actually in frame.
+	if world.player != null and world.ship != null:
+		world.player.teleport(world.ship.spawn_point + Vector3(7, 1, 7), Vector3(0, 0, 1))
+		if world.player.camera != null:
+			world.player.camera.rotation_degrees = Vector3(18, 140, 0)
+		for i in range(20):
+			yield(get_tree(), "idle_frame")
+		_shot("sky_view")
 	world.enter_facility(false)
 	for i in range(50):
 		yield(get_tree(), "idle_frame")

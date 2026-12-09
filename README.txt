@@ -44,4 +44,8 @@ can go back to Low or High. Every boot writes the adapter, driver, window size,
 render scale and a frame-time sample to perf_log.txt in the folder printed at
 the top of that file.
 
+The sky is a flat dark colour rather than a drawn sky: on an older card the sky
+shader was 15-20% of the frame in every scene, and it is the cheapest thing to
+give up. You lose the faint gradient and the sun glow above the horizon.
+
 No music, by design. Sound only.

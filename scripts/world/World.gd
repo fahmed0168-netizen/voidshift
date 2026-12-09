@@ -170,14 +170,12 @@ func _sample_boot_frames() -> void:
 
 func _setup_environment() -> void:
 	_env = Environment.new()
-	_env.background_mode = Environment.BG_SKY
-	var sky = ProceduralSky.new()
-	sky.sky_top_color = Color(0.02, 0.025, 0.04)
-	sky.sky_horizon_color = Color(0.06, 0.07, 0.09)
-	sky.ground_horizon_color = Color(0.03, 0.03, 0.04)
-	sky.ground_bottom_color = Color(0.01, 0.01, 0.02)
-	sky.sun_energy = 0.2
-	_env.background_sky = sky
+	# Flat background instead of a procedural sky. The sky shader is drawn over
+	# every pixel the world does not cover, in all three scenes, and measured at
+	# 15-20% of the frame on a fill-rate-limited card. Ambient does not read the
+	# sky (sky contribution is 0), so only the background colour changes.
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color(0.06, 0.07, 0.09)
 	_env.ambient_light_color = Color(0.34, 0.37, 0.42)
 	_env.ambient_light_sky_contribution = 0.0
 	_env.ambient_light_energy = 0.20
@@ -300,8 +298,7 @@ func launch(index: int) -> void:
 	_spawn_scrap(moon)
 	_spawn_monsters()
 	_env.fog_color = moon["fog"]
-	_env.background_sky.sky_top_color = moon["sky"]
-	_env.background_sky.sky_horizon_color = moon["sky"] * 1.6
+	_env.background_color = moon["sky"] * 1.6
 	_set_ambient(0.60)
 	_sun.light_energy = 0.45
 	phase = "landed"
@@ -416,8 +413,7 @@ func end_day() -> Dictionary:
 	player.teleport(ship.spawn_point, Vector3(0, 0, 1))
 	player.surface_type = "metal"
 	_env.fog_color = Color(0.05, 0.06, 0.07)
-	_env.background_sky.sky_top_color = Color(0.02, 0.025, 0.04)
-	_env.background_sky.sky_horizon_color = Color(0.06, 0.07, 0.09)
+	_env.background_color = Color(0.06, 0.07, 0.09)
 	AudioDirector.set_ambient("amb_ship", 2.0, -12.0)
 	var cs = get_tree().current_scene
 	if cs != null and cs.name == "World":
