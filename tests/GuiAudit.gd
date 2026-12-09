@@ -29,8 +29,12 @@ func _run():
 	yield(_wait(10), "completed")
 	_save("ui_settings.png")
 	var sp = _find_settings(get_tree().get_root())
+	if OS.get_environment("VS_SET_SHADOWS") != "" and sp != null:
+		sp._on_shadows(int(OS.get_environment("VS_SET_SHADOWS")))
+		yield(_wait(6), "completed")
+		print("CHOSE shadows=", Settings.shadows, " shadows_on=", Settings.shadow_enabled())
 	if sp != null:
-		print("SETTINGS canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale())
+		print("SETTINGS canvas=", str(get_viewport().get_texture().get_size()), " rs=", Settings.render_scale(), " shadows_on=", Settings.shadow_enabled())
 		sp._on_render_scale(3)
 		yield(_wait(14), "completed")
 		_save("ui_settings_100.png")
