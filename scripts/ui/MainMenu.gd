@@ -9,7 +9,7 @@ const MaterialLibrary = preload("res://scripts/world/MaterialLibrary.gd")
 # The interface is drawn in the design space (1280x720) and scaled as one image,
 # so it sits the same at every render scale.
 
-const VERSION := "v1.50.0"
+const VERSION := "v1.51.0"
 
 var cam: Camera
 var _t = 0.0
