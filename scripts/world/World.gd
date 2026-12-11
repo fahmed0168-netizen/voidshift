@@ -201,6 +201,24 @@ func _setup_environment() -> void:
 	_sun.directional_shadow_max_distance = 40.0
 	add_child(_sun)
 
+# The sun's shadow map belongs outdoors. Every ceiling in the game is built with
+# shadow casting off (MeshBuilder does that for the "ceiling" key), so inside the
+# ship and the facility the roof does not block the sun and its shadow map paints
+# the shadow of interior geometry straight onto the interior floor: that was the
+# stepped dark line across the facility floor. Shadows are only on outdoors, where
+# there is a roof of sky and nothing to leak through.
+func _sync_sun_shadow() -> void:
+	if _sun == null:
+		return
+	# Outdoors is the moon surface: landed, and the player out of the ship. Inside
+	# the ship and inside the facility the roof cannot block the sun, so the sun
+	# does not cast shadows there at all.
+	var want: bool = Settings.shadow_enabled() and phase == "landed" and not player_inside
+	if OS.get_environment("VS_OLDSHADOW") != "":
+		want = Settings.shadow_enabled()
+	if _sun.shadow_enabled != want:
+		_sun.shadow_enabled = want
+
 func _spawn_player() -> void:
 	player = KinematicBody.new()
 	player.name = "Player"
@@ -582,6 +600,7 @@ func _on_player_died() -> void:
 func _process(delta):
 	if player == null:
 		return
+	_sync_sun_shadow()
 	if Input.is_action_just_pressed("pause") and not report_ui.is_open and not terminal_ui.is_open:
 		if pause_menu.is_open:
 			pause_menu.close()
